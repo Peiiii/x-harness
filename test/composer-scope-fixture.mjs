@@ -209,7 +209,12 @@ export function composerFixture({
               !options.hasNot
                 .get()
                 .some((other) => other !== node && node.contains(other))) &&
-            (!options.hasText || options.hasText.test(node.innerText)),
+            (!options.hasText ||
+              (typeof options.hasText === "string"
+                ? node.innerText
+                    .toLowerCase()
+                    .includes(options.hasText.toLowerCase())
+                : options.hasText.test(node.innerText))),
         ),
       );
     }

@@ -953,16 +953,9 @@ export class DOMEditing {
         "textbox",
         result.editors[0].label,
       ).filter({
-        hasText: new RegExp(
-          // Full text and actor are checked by platform.compose before this act.
-          // Use a short observed anchor for the retained-text wait: host locator
-          // bridges can reject a multi-kilobyte hasText regex on long posts.
-          result.editorText
-            .trim()
-            .split(/\r?\n/)[0]
-            .slice(0, 64)
-            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-        ),
+        // Full body and actor are checked before activation. A literal anchor
+        // avoids host RegExp transport changing punctuation or whitespace.
+        hasText: result.editorText.trim().split(/\r?\n/)[0].slice(0, 64),
       });
       await this.#unique(submittedEditor);
     } else {
@@ -974,16 +967,9 @@ export class DOMEditing {
         "textbox",
         result.editors[0].label,
       ).filter({
-        hasText: new RegExp(
-          // Full text and actor are checked by platform.compose before this act.
-          // Use a short observed anchor for the retained-text wait: host locator
-          // bridges can reject a multi-kilobyte hasText regex on long posts.
-          result.editorText
-            .trim()
-            .split(/\r?\n/)[0]
-            .slice(0, 64)
-            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-        ),
+        // Full body and actor are checked before activation. A literal anchor
+        // avoids host RegExp transport changing punctuation or whitespace.
+        hasText: result.editorText.trim().split(/\r?\n/)[0].slice(0, 64),
       });
       await this.#unique(submittedEditor);
     }
