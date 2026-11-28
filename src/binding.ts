@@ -118,8 +118,26 @@ export function bindXGrowthHarness(options: HarnessOptions): XGrowthHarness {
     "browser",
     ["observe", "act", "collectCreator", "screenshot"],
   );
+  const platform = createXPlatform(browser, { clock });
+  const publicationReadTab = options.publicationReadTab;
+  if (publicationReadTab) {
+    if (!tab?.id) throw Error("publication-read-requires-owned-write-tab");
+    const findSubmission = platform.findSubmission;
+    platform.findSubmission = async (
+      action: { kind: string },
+      context?: { phase?: "baseline" },
+    ) => {
+      if (action.kind !== "original") return findSubmission(action, context);
+      const reader = await publicationReadTab();
+      if (!reader?.id || reader.id === taskTabId)
+        throw Error("publication-read-requires-independent-tab");
+      return createXPlatform(createDOMXBrowser(reader, domOptions), {
+        clock,
+      }).findSubmission(action, context);
+    };
+  }
   const harness = createBusinessHarness({
-    platform: createXPlatform(browser, { clock }),
+    platform,
     store,
     media: tab ? new PostMedia(tab, store, clock, executor) : undefined,
     screenshots: tab

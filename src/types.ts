@@ -771,9 +771,9 @@ export type HarnessOptions = (
   /** Optional caller-verified artifact identity, recorded locally; never a write permit. */
   runtimeIdentity?: { sourceCommit: string; artifactSha256?: string };
   originalContentGuard?: OriginalContentGuard;
-  /** Default activation for original posts; an explicit action value takes precedence. */
   originalPostActivation?: "click" | "keyboard";
-  /** Optional lazy, already-authorized native snapshot port. Never focuses or navigates. */
+  /** Separate owned tab for original publication baseline and receipt reads. */
+  publicationReadTab?: () => Promise<CuaTab>;
   nativeReadFallback?: {
     getApp(): Promise<CuaApp>;
     slowThresholdMs?: number;
