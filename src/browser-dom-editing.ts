@@ -370,16 +370,23 @@ export class DOMEditing {
         return { completed: true };
       }
     }
+    const viewportHandle = current.result.scrollAnchor?.handle;
+    const domHandle =
+      !reset &&
+      typeof viewportHandle === "string" &&
+      /^[A-Za-z0-9_]{1,15}$/.test(viewportHandle)
+        ? viewportHandle
+        : handle;
     const anchor = this.#tab.playwright
       .locator(
-        `main [data-testid="primaryColumn"] a[href=${JSON.stringify("/" + handle)}]`,
+        `main [data-testid="primaryColumn"] a[href=${JSON.stringify("/" + domHandle)}]`,
       )
-      .filter({ visible: true, hasText: new RegExp(`^@${handle}$`, "i") });
+      .filter({ visible: true, hasText: new RegExp(`^@${domHandle}$`, "i") });
     await this.#unique(anchor);
     const scrolled = await this.#tab.playwright.evaluate(scrollPeopleList, {
       page: current.result.page,
       accountHandle: current.result.accountHandle,
-      handle,
+      handle: domHandle,
       ...(reset ? { reset: true } : {}),
     });
     if (reset) {
