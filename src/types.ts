@@ -122,6 +122,8 @@ export interface ReadResult {
   people?: PersonEvidence[];
   offset?: number;
   renderedPeople?: number;
+  /** Observed movement from this read's original guarded advance, never an attempted-scroll claim. */
+  viewportProgress?: { from: number; to: number };
   moreInDOM?: boolean;
   folders?: string[];
   folder?: string;

@@ -377,7 +377,10 @@ export class DOMEditing {
     });
     if (!scrolled?.advanced)
       throw Error(scrolled?.reason ?? "people-dom-scroll-unconfirmed");
-    return { completed: true };
+    return {
+      completed: true,
+      value: { viewportProgress: scrolled.viewportProgress },
+    };
   }
   private async handleExpandThreadReplies(command: any) {
     const { query, result } = this.#session.current;

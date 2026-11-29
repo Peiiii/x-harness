@@ -219,8 +219,27 @@ export class PlatformTargets {
         !value.people?.length
       )
         return { ...value, complete: false };
-      await this.#browser.act({ operation: "nextPeople" });
+      const account = value.accountHandle;
+      const advanced = await this.#browser.act({ operation: "nextPeople" });
       value = await this.#ready({ view: "people", offset: 0, limit, bulk });
+      if (!sameHandle(account, value.accountHandle))
+        return {
+          ...value,
+          complete: false,
+          needsStateCheck: true,
+          missing: ["account-changed-during-read"],
+        };
+      const progress = advanced?.viewportProgress;
+      if (
+        Number.isFinite(progress?.from) &&
+        progress.from >= 0 &&
+        Number.isFinite(progress?.to) &&
+        progress.to >= progress.from
+      )
+        value = {
+          ...value,
+          viewportProgress: { from: progress.from, to: progress.to },
+        };
     }
     if (!value.page || xURL(value.page).href !== url.href)
       return {

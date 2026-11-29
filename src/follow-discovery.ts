@@ -77,7 +77,17 @@ export class FollowDiscovery {
           continue;
         candidates.push({ ...p, evidenceRef: r.evidenceRef });
       }
-      stalled = added ? 0 : stalled + 1;
+      const progress = r.viewportProgress;
+      if (added) stalled = 0;
+      else if (advance) {
+        const stationary =
+          progress &&
+          Number.isFinite(progress.from) &&
+          progress.from >= 0 &&
+          Number.isFinite(progress.to) &&
+          progress.to === progress.from;
+        stalled = stationary ? stalled + 1 : 0;
+      }
       if (stalled >= 2) {
         reason = "list-progress-stalled";
         break;

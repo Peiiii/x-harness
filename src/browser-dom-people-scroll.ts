@@ -80,6 +80,7 @@ export function scrollPeopleList({
   scroller.scrollTop = next;
   return {
     advanced: scroller.scrollTop > before,
+    viewportProgress: { from: before, to: scroller.scrollTop },
     reason:
       scroller.scrollTop > before
         ? undefined

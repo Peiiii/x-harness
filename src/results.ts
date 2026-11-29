@@ -252,6 +252,20 @@ function feedback(value: unknown): FeedbackEvidence {
   if (strings(raw.missing).length) out.missing = strings(raw.missing);
   return out;
 }
+function peopleViewportProgress(value: unknown) {
+  const progress = object(value);
+  if (
+    typeof progress.from === "number" &&
+    Number.isFinite(progress.from) &&
+    progress.from >= 0 &&
+    typeof progress.to === "number" &&
+    Number.isFinite(progress.to) &&
+    progress.to >= progress.from
+  )
+    return { from: progress.from, to: progress.to };
+  return undefined;
+}
+
 export function readResult(
   operation: string,
   value: unknown,
@@ -269,6 +283,15 @@ export function readResult(
       "renderedPeople",
       "moreInDOM",
     ]) as unknown as ReadResult;
+  if (
+    operation === "readPeople" &&
+    out.status === "observed" &&
+    out.fresh === true &&
+    out.complete !== false
+  ) {
+    const progress = peopleViewportProgress(raw.viewportProgress);
+    if (progress) out.viewportProgress = progress;
+  }
   if (operation === "readPostComments" && raw.paginationBoundary)
     out.paginationBoundary = pick(raw.paginationBoundary, [
       "kind",

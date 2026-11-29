@@ -138,3 +138,14 @@ api.unfollowOne({
   // @ts-expect-error Bare caller timestamps cannot replace original historical proof.
   followedAt: "2000-01-01T00:00:00Z",
 });
+
+api
+  .readPeople({
+    target: { url: "https://x.com/seed/following", evidenceRef: "/proof" },
+    advance: true,
+    mode: "decision",
+  })
+  .then((result) => {
+    const pixels: number | undefined = result.viewportProgress?.to;
+    void pixels;
+  });

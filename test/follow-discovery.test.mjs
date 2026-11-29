@@ -51,6 +51,7 @@ test("deduplicates list windows, excludes existing follows and carries each orig
       status: "observed",
       fresh: true,
       evidenceRef: "proof-3",
+      viewportProgress: { from: 0, to: 0 },
       moreInDOM: false,
       people: [
         {
@@ -65,6 +66,7 @@ test("deduplicates list windows, excludes existing follows and carries each orig
       status: "observed",
       fresh: true,
       evidenceRef: "proof-4",
+      viewportProgress: { from: 0, to: 0 },
       moreInDOM: false,
       people: [
         {
