@@ -1,3 +1,4 @@
+import { SourceExpansionCheckpointError } from "./source-expansion-checkpoint.js";
 import { executionHoldsPage } from "./executor-actionability.js";
 import { classifyReadFailure } from "./read-failure-classification.js";
 import type { BoundaryRecord } from "./boundary.js";
@@ -177,18 +178,26 @@ export class GrowthReading {
       return mode === "delta" ? receipt : { ...value, ...receipt };
     } catch (error: any) {
       const { message, ...classification } = classifyReadFailure(
-        error,
+        error instanceof SourceExpansionCheckpointError ? error.cause : error,
         this.#stamp(),
       );
       const diagnostic: BoundaryRecord = { operation, ...classification };
+      const checkpoint =
+        error instanceof SourceExpansionCheckpointError
+          ? await error.persist(this.#store, operation, this.#stamp())
+          : {};
       const evidenceRef = await this.#store.recordProof({
         capturedAt: this.#stamp(),
         diagnostic: { ...diagnostic, error: message },
+        ...(checkpoint.sourceWindowEvidenceRefs
+          ? { sourceWindowEvidenceRefs: checkpoint.sourceWindowEvidenceRefs }
+          : {}),
       });
       return {
         status: "needsDecision",
         fresh: false,
         complete: false,
+        ...checkpoint,
         evidenceRef,
         diagnostic:
           mode === "decision"

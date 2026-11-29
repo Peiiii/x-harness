@@ -48,6 +48,7 @@ export function source(value: unknown, page?: string): PostEvidence {
   const raw = object(value),
     out = pick(raw, [
       "id",
+      "evidenceRef",
       "author",
       "datetime",
       "url",
@@ -292,6 +293,8 @@ export function readResult(
     const progress = peopleViewportProgress(raw.viewportProgress);
     if (progress) out.viewportProgress = progress;
   }
+  if (operation === "searchSources" && raw.sourceWindowEvidenceRefs)
+    out.sourceWindowEvidenceRefs = strings(raw.sourceWindowEvidenceRefs);
   if (operation === "readPostComments" && raw.paginationBoundary)
     out.paginationBoundary = pick(raw.paginationBoundary, [
       "kind",

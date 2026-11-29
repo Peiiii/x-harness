@@ -1,6 +1,6 @@
 # Reads
 
-[Bulk profile metrics](creator-history.md).
+[Bulk profile metrics](creator-history.md). [Search checkpoint](source-checkpoint.md).
 
 | API | Required | Optional |
 | --- | --- | --- |

@@ -51,6 +51,7 @@ export interface AuthorIdentityEvidence {
   missing: string[];
 }
 export interface PostEvidence {
+  evidenceRef?: EvidenceRef;
   id: string | null;
   author?: string | null;
   authorIdentity?: AuthorIdentityEvidence;
@@ -107,6 +108,7 @@ export interface SourceOriginEvidence {
   selectedTab: "为你推荐" | "For you";
 }
 export interface ReadResult {
+  sourceWindowEvidenceRefs?: EvidenceRef[];
   excludedSourceIds?: string[];
   status: "observed" | "needsDecision" | "needsCapability";
   fresh?: boolean;

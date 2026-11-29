@@ -149,3 +149,10 @@ api
     const pixels: number | undefined = result.viewportProgress?.to;
     void pixels;
   });
+
+api.searchSources({ query: "AI", mode: "decision" }).then((result) => {
+  const proof: string | undefined = result.sources?.[0]?.evidenceRef;
+  const windows: string[] | undefined = result.sourceWindowEvidenceRefs;
+  void proof;
+  void windows;
+});
