@@ -1,6 +1,6 @@
 # DOM-only bulk people reset
 
-contract-id: dom-people-reset-20261129; flow: bugfix; risk: L3; retrospective_state: pending.
+contract-id: dom-people-reset-20261129; flow: bugfix; risk: L3; retrospective_state: completed.
 
 The existing caller supplies an evidenced following/followers/verified_followers URL and requests readPeople bulk:true,limit:1000,reset:true. It should receive the same finite DOM collector window after the original list start is freshly confirmed, then consume offsets/advance on that same list. Reset confirms position only; it does not prove whole-list coverage or any relationship absence. The parent retains operational judgment, active actor and safe adoption; this task uses only synthetic data and no platform/browser actions.
 
@@ -23,10 +23,18 @@ Design Review: passed. Dropping only preflight still calls missing AX methods. A
 | DPR-03 | true | passed | Nested containers and stale virtual rows cannot pass document-start-only; wrong route/account/anchor/alerts/stall refuse |
 | DPR-04 | true | passed | Original bulk/ordinary limits, offsets and guarded advance are accurate; partial evidence/relationships/blue retained without whole-list/absence inference |
 | DPR-05 | true | passed | AX reset, creator/comment/discovery and follow/unfollow behavior remain compatible |
-| DPR-06 | true | not-run | Types, synthetic/full tests, independent implementation Review/maintainability, precise push and complete immutable package/Skill/manifest |
+| DPR-06 | true | passed | Types, synthetic/full tests, independent implementation Review/maintainability, precise push and complete immutable package/Skill/manifest |
 
 ## Independent implementation Review and validation
 
 A separate findings-first review pass checked the original request against the final diff rather than treating test success as approval. No findings remain: only reset capability/execution, actual reader position evidence and reset partial failure handling changed; the original people collector, relationships, blue/bio fields, bulk limit and guarded advance remain. AX reset still uses its established host path. Reset dominates caller offsets, reobserves offset zero, preserves the old window after refresh/account/route failure and records the rejected observation/error in the original proof. Position evidence requires the actual scroller at zero plus its first row visible, not merely the document at zero. No whole-list or relationship absence claim is added.
 
 The previous committed package reproduced the exact root needsCapability getAXState/pressKey refusal. Eleven new regressions execute the original generated DOM parser in a synthetic document: successful reset of a nested list, offset/advance and bulk/ordinary limits, stale virtual prefix, stalled scroll, changed live route/account, missing anchor, alert, post-reset connection interruption and an out-of-range offset. No keyboard/focus/AX or platform tools are used in the new path. Existing AX tests remain synthetic compatibility evidence. Full local check passed: 1651 regular tests, 20 Skill examples, source/CLI/contracts types, generated observation, format, 1000/150 maintainability and no runtime cycles. No network/journal changes require unrelated soak runs.
+
+## Delivery and retrospective
+
+Runtime source: `79707dfb972eec9062eaf34c6eca9f3f5ff487a8`, based on the existing e5770a7 documentation-only descendant of e820. Committed-source release build produced the complete matching 0.2.76 runtime and Skill; 239 pinned-package and 4 release artifact tests passed. Immutable source directory: `.local/runtime/dom-people-reset-79707dfb972e/`; complete consumer copy: `x-dom-people-reset-79707dfb972e` under its original local runtime root. All 297 package files are enumerated and hash-verified, including generated observation, CLI, nested extension manifest, license and package metadata; both root module imports passed. Consumer manifest SHA256: `e6cbe82fab7d1d1567bed9ab71a10135ceda9a5cf39cd9e39b9aa277c898b526`. Independent consumer validation: `x-dom-people-reset-79707dfb972e-validation.json`; source validation: `.local/validation/dom-people-reset-79707dfb972e.json`. This docs-only closure follows the runtime source commit.
+
+Reusable correction: reset and pagination are position changes beneath the original read collector, not evidence of collection coverage. A freshly read actual scrolling container and visible head row are needed to confirm a virtualized/nested list's start; document scrollTop or a successful input dispatch alone cannot provide that fact. A failed reset/refresh must keep the original observed window, while a changed-account/route observation is retained separately as rejected proof rather than replacing the original target data.
+
+No real browser, AX, keyboard, focus, account, private proof or platform operation was used. No actor, ledger, active binding or adopted manifest changed. Only a new complete immutable runtime and synthetic validation copy were added to the consumer. Parent owns safe-boundary adoption and actual list acceptance; no real acceptance is claimed here. No npm/website release was performed. The isolated worktree remains available with the original source/checks until the parent receives the artifact and requests official archival; the original dirty checkout remains untouched.
