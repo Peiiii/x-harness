@@ -154,3 +154,47 @@ test("ASCII topic matches whole words rather than substrings", async () => {
     ["right"],
   );
 });
+
+test("ordinary five-row discovery does not require unsupported bulk/reset host capabilities", async () => {
+  const calls = [];
+  const api = new FollowDiscovery(
+    async (args) => {
+      calls.push(args);
+      if (args.bulk || args.reset)
+        return { status: "needsCapability", reason: "synthetic-no-AX" };
+      return {
+        status: "observed",
+        fresh: true,
+        complete: true,
+        evidenceRef: "ordinary-proof",
+        offset: args.offset,
+        moreInDOM: args.offset === 0,
+        people: [
+          {
+            handle: args.offset === 0 ? "first" : "second",
+            blue: true,
+            relationship: "not-following",
+            biography: "AI developer",
+          },
+        ],
+      };
+    },
+    { clock: () => Date.parse("2026-10-29T10:00:00+08:00") },
+  );
+  const r = await api.run({
+    target: { url: "https://x.com/seed/following", evidenceRef: "seed" },
+    maxWindows: 2,
+    terms: ["AI"],
+    requireBlue: true,
+  });
+  assert.equal(r.status, "observed");
+  assert.deepEqual(
+    r.candidates.map((p) => p.handle),
+    ["first", "second"],
+  );
+  assert.equal(r.complete, false);
+  assert.equal(calls[0].limit, 5);
+  assert.equal(calls[0].bulk, undefined);
+  assert.equal(calls[0].reset, undefined);
+  assert.equal(calls[1].offset, 1);
+});

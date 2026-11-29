@@ -50,9 +50,7 @@ export class FollowDiscovery {
       }
       const r = await this.read({
         target: args.target,
-        bulk: true,
-        limit: 1000,
-        reset: i === 0,
+        limit: 5,
         advance,
         offset,
         mode: "decision",
