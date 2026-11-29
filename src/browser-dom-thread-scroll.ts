@@ -3,21 +3,34 @@ export function scrollThreadPosts({
   page,
   accountHandle,
   rootId,
+  creatorHandle,
+  timeline,
   primary,
 }: {
   page: string;
   accountHandle: string;
-  rootId: string;
+  rootId?: string;
+  creatorHandle?: string;
+  timeline?: string;
   primary: string;
 }) {
   const refused = { advanced: false, reason: "thread-dom-scroll-unconfirmed" };
   const visible = (el: Element) => el.getClientRects().length > 0;
+  const profileScope =
+    /^[A-Za-z0-9_]{1,15}$/.test(creatorHandle ?? "") &&
+    ["posts", "replies"].includes(timeline ?? "");
+  const route = profileScope
+    ? new RegExp(
+        `^https://x\\.com/${creatorHandle}${timeline === "replies" ? "/with_replies" : ""}$`,
+        "i",
+      ).test(page ?? "")
+    : /^\d+$/.test(rootId ?? "") &&
+      new RegExp(
+        `^https://x\\.com/[A-Za-z0-9_]{1,15}/status/${rootId}/?$`,
+      ).test(page ?? "");
   if (
     !/^[A-Za-z0-9_]{1,15}$/.test(accountHandle ?? "") ||
-    !/^\d+$/.test(rootId ?? "") ||
-    !new RegExp(`^https://x\\.com/[A-Za-z0-9_]{1,15}/status/${rootId}/?$`).test(
-      page ?? "",
-    ) ||
+    !route ||
     !/^\/[A-Za-z0-9_]{1,15}\/status\/\d+(?:\/history)?$/.test(primary ?? "") ||
     location.href !== page
   )
@@ -36,6 +49,22 @@ export function scrollThreadPosts({
     [...document.querySelectorAll('[role="alert"]')].some(visible)
   )
     return refused;
+  if (profileScope) {
+    const tabs = [...columns[0].querySelectorAll('[role="tab"]')].filter(
+      (el) =>
+        visible(el) &&
+        el.getAttribute("href")?.toLowerCase() ===
+          new URL(page).pathname.toLowerCase(),
+    );
+    if (
+      tabs.length !== 1 ||
+      tabs[0].getAttribute("aria-selected") !== "true" ||
+      !new RegExp(`^/${creatorHandle}/status/\\d+(?:/history)?$`, "i").test(
+        primary,
+      )
+    )
+      return refused;
+  }
   const times = [...columns[0].querySelectorAll("article time")].filter(
     (time) =>
       visible(time) && time.closest("a")?.getAttribute("href") === primary,

@@ -222,28 +222,24 @@ export class DOMCapabilities {
     return base;
   }
   private creatorCapabilities(base: string[], operation: string): string[] {
-    base.push(
-      ...missingMethods(this.#tab, [
-        "url",
-        "goto",
-        "reload",
-        "getAXState",
-        "scroll",
-      ]),
-    );
+    base.push(...missingMethods(this.#tab, ["url", "goto", "reload"]));
     base.push(...missingMethods(this.#tab.playwright, ["locator"]));
     if (typeof this.#tab.playwright?.locator === "function") {
       const article = this.#tab.playwright.locator("article");
       base.push(...missingMethods(article, ["first", "getByRole"]));
       if (typeof article.first === "function")
         base.push(...missingMethods(article.first(), ["waitFor"]));
-      if (typeof article.getByRole === "function")
-        base.push(
-          ...missingMethods(
-            article.getByRole("button", { name: "显示更多", exact: true }),
-            ["all"],
-          ),
-        );
+      if (typeof this.#tab.getAXState === "function") {
+        base.push(...missingMethods(this.#tab, ["scroll"]));
+        if (typeof article.getByRole === "function")
+          base.push(
+            ...missingMethods(
+              article.getByRole("button", { name: "显示更多", exact: true }),
+              ["all"],
+            ),
+          );
+      } else
+        base.push(...missingMethods(article, ["filter", "count", "getByText"]));
     }
     return base;
   }

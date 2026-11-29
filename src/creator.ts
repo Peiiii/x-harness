@@ -1,5 +1,5 @@
+import { CreatorDOMHost } from "./creator-dom-host.js";
 import { readProfile } from "./readers-profile.js";
-import { readXObservation } from "./observation.js";
 import type { BoundaryRecord } from "./boundary.js";
 import type { CreatorOptions } from "./types.js";
 
@@ -96,9 +96,12 @@ async function waitForCreatorPosts(
         !/timed out|timeout|deadline exceeded/i.test(error.message)
       )
         throw error;
-      const ax = await trace("read-fallback-ax", () =>
-        tab.getAXState({ emit: false }),
-      );
+      const ax =
+        typeof tab.getAXState === "function"
+          ? await trace("read-fallback-ax", () =>
+              tab.getAXState({ emit: false }),
+            )
+          : null;
       if ((await trace("read-fallback-url", () => tab.url())) !== page)
         throw error;
       if (
@@ -158,65 +161,53 @@ export async function collectCreatorDOM(
         (timeline === "replies" ? "/with_replies" : "")
   )
     throw Error("creator-url-mismatch");
-  await trace("read-initial-ax", () => tab.getAXState({ emit: false }));
+  const host = new CreatorDOMHost(tab, current.href, handle, timeline, trace);
+  await host.sync("read-initial-ax");
   await waitForCreatorPosts(tab, current.href, trace);
-  const profile = await trace("read-profile", () =>
+  const profile = await trace<BoundaryRecord>("read-profile", () =>
     tab.playwright.evaluate(readProfile, { handle }),
   );
   const meta = await trace("read-profile-meta", () =>
     tab.playwright.evaluate(readCreatorMeta),
   );
   const posts = new Map<string, BoundaryRecord>();
+  if (!host.profileConfirmed(profile))
+    return {
+      profile,
+      meta,
+      posts: [],
+      complete: false,
+      missing: host.missing,
+      ...host.evidence(),
+    };
   const windowSize = Math.max(5, target);
   let scrolls = 0;
   let stagnant = 0;
   for (;;) {
-    if (expand) {
-      const buttons = await trace<any>("find-expand-buttons", () =>
-        tab.playwright
-          .locator("article")
-          .getByRole("button", { name: "显示更多", exact: true })
-          .all(),
-      );
-      for (const button of buttons) {
-        try {
-          await trace("expand-post", () => button.click({ timeoutMs: 1000 }));
-        } catch (error: unknown) {
-          if (
-            !(error instanceof Error) ||
-            !/timed out|timeout/i.test(error.message)
-          )
-            throw error;
-          /* Keep needsExpansion as evidence of incomplete text. */
-        }
-      }
-      if (buttons.length)
-        await trace("read-expanded-ax", () => tab.getAXState({ emit: false }));
-    }
+    if (!host.domOnly) await host.expand(expand);
+    let expanded = false;
+    const extraRows = await host.extras(readCreatorPostExtras);
+    if (!extraRows) break;
     const extras = new Map<string, BoundaryRecord>(
-      (
-        await trace<any>("read-post-extras", () =>
-          tab.playwright.evaluate(readCreatorPostExtras),
-        )
-      ).map((p: BoundaryRecord) => [p.id, p]),
+      extraRows.map((p) => [p.id, p]),
     );
     const before = posts.size;
     for (let offset = 0; ; offset += windowSize) {
-      const read = await trace<any>("read-post-window", () =>
-        tab.playwright.evaluate(readXObservation, {
-          view: "posts",
-          offset,
-          limit: windowSize,
-          bulk: true,
-        }),
-      );
-      if (read.alerts?.length)
+      const read = await host.read({
+        view: "posts",
+        offset,
+        limit: windowSize,
+        bulk: true,
+      });
+      if (read.alerts?.length || read.needsStateCheck)
         return {
           profile,
           meta,
           posts: [...posts.values()],
           complete: false,
           alerts: read.alerts,
+          missing: read.missing ?? host.missing,
+          ...host.evidence(),
           scrolls,
           observedAt: new Date().toISOString(),
         };
@@ -224,6 +215,7 @@ export async function collectCreatorDOM(
         const extra = extras.get(post.id) ?? {};
         if (
           post.author?.toLowerCase() === handle.toLowerCase() &&
+          host.valid(post) &&
           !extra.pinned &&
           !/^(.*转帖了|.*已转帖)/.test(
             (post.text ?? post.body ?? "").split("\n")[0],
@@ -231,31 +223,33 @@ export async function collectCreatorDOM(
         )
           posts.set(post.id, { ...post, ...extra, images: post.images });
       }
+      if (host.domOnly && expand && !expanded) {
+        expanded = true;
+        await host.expand(true);
+        offset -= windowSize;
+        continue;
+      }
       if (!read.moreInDOM || posts.size >= target) break;
       if (offset >= 245) break;
       /* finite safety bound for unusual retained DOM */
     }
     if (posts.size >= target || scrolls >= maxScrolls || stagnant >= 6) break;
     stagnant = posts.size === before ? stagnant + 1 : 0;
-    const scrollPoint = await trace("read-scroll-point", () =>
-      tab.playwright.evaluate(function readCreatorScrollPoint() {
-        if (innerWidth <= 0 || innerHeight <= 0)
-          throw Error("creator-viewport-unavailable");
-        return [Math.floor(innerWidth / 2), Math.floor(innerHeight * 0.75)];
-      }),
-    );
-    await trace("scroll", () => tab.scroll(scrollPoint, "down", 4));
-    await trace("read-scrolled-ax", () => tab.getAXState({ emit: false }));
+    if (!(await host.scroll())) break;
     scrolls++;
   }
   const selected = [...posts.values()]
     .sort((a, b) => (b.datetime ?? "").localeCompare(a.datetime ?? ""))
     .slice(0, target);
   const missing = [
+    ...host.missing,
     ...new Set(
       selected.flatMap((p) =>
         [
-          !p.datetime ? "absolute-time-missing" : null,
+          !p.datetime ||
+          (host.domOnly && !Number.isFinite(Date.parse(p.datetime)))
+            ? "absolute-time-missing"
+            : null,
           p.needsExpansion ? "post-needs-expansion" : null,
           !p.body ? "post-body-missing" : null,
         ].filter(Boolean),
@@ -266,6 +260,7 @@ export async function collectCreatorDOM(
   return {
     profile,
     meta,
+    ...host.evidence(),
     posts: selected,
     complete: missing.length === 0,
     missing,

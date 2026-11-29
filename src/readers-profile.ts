@@ -171,6 +171,7 @@ export function readProfile({ handle }: any = {}): any {
           : "unknown";
   return {
     handle,
+    identityConfirmed,
     blue,
     relationship,
     inboundRelationship,

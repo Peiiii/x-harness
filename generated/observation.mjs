@@ -381,6 +381,7 @@ export const readXObservation = (query) => {
                 : "unknown";
     return {
         handle,
+        identityConfirmed,
         blue,
         relationship,
         inboundRelationship,
