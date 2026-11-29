@@ -30,24 +30,10 @@ export function scrollPeopleList({
   const profiles = [
     ...document.querySelectorAll('[data-testid="AppTabBar_Profile_Link"]'),
   ].filter(visible);
-  const accounts = [
-    ...document.querySelectorAll(
-      '[data-testid="SideNav_AccountSwitcher_Button"]',
-    ),
-  ].filter(visible);
-  const accountPattern = new RegExp(
-    `(?:^|[^A-Za-z0-9_])@${accountHandle}(?:$|[^A-Za-z0-9_])`,
-    "i",
-  );
   if (
-    profiles.length > 1 ||
-    accounts.length > 1 ||
-    (profiles.length === 1 &&
-      profiles[0].getAttribute("href")?.toLowerCase() !==
-        `/${accountHandle.toLowerCase()}`) ||
-    (accounts.length === 1 &&
-      !accountPattern.test(accounts[0].textContent ?? "")) ||
-    (!profiles.length && !accounts.length)
+    profiles.length !== 1 ||
+    profiles[0].getAttribute("href")?.toLowerCase() !==
+      `/${accountHandle.toLowerCase()}`
   )
     return refused;
   const anchors = [...primary[0].querySelectorAll("a[href]")].filter(

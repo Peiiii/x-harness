@@ -73,10 +73,8 @@ export function readUnfollowConfirmation({
   const confirms = [
     ...document.querySelectorAll('[data-testid="confirmationSheetConfirm"]'),
   ].filter(visible);
-  const accounts = [
-    ...document.querySelectorAll(
-      '[data-testid="SideNav_AccountSwitcher_Button"]',
-    ),
+  const profiles = [
+    ...document.querySelectorAll('[data-testid="AppTabBar_Profile_Link"]'),
   ].filter(visible);
   const alerts = [...document.querySelectorAll('[role="alert"]')].filter(
     visible,
@@ -93,11 +91,9 @@ export function readUnfollowConfirmation({
       ) &&
       /(?:Unfollow|取消关注)/i.test(text) &&
       /^(?:Unfollow|取消关注)$/i.test(confirms[0].textContent?.trim() ?? "") &&
-      accounts.length === 1 &&
-      new RegExp(
-        `(?:^|[^A-Za-z0-9_])@${accountHandle}(?:$|[^A-Za-z0-9_])`,
-        "i",
-      ).test(accounts[0].textContent ?? "") &&
+      profiles.length === 1 &&
+      profiles[0].getAttribute("href")?.toLowerCase() ===
+        `/${accountHandle.toLowerCase()}` &&
       !alerts.length,
   };
 }

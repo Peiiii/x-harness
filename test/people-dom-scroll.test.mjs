@@ -24,7 +24,12 @@ function fixture(mode = "valid") {
   const profile = visible({
     getAttribute: () => (mode === "wrong-account" ? "/other" : "/fixture_self"),
   });
-  const account = visible({ textContent: "Account @fixture_self" });
+  const account = visible({
+    textContent:
+      mode === "ascii-display-name"
+        ? "Alice@fixture_self"
+        : "Account @fixture_self",
+  });
   const primary = visible({
     querySelectorAll: () =>
       mode === "missing-anchor"
@@ -123,4 +128,12 @@ test("a saturated DOM list stays bounded and never fabricates an advance", async
   f.scroller.scrollTop = 1500;
   await assert.rejects(() => f.browser.act({ operation: "nextPeople" }));
   assert.equal(f.scroller.scrollTop, 1500);
+});
+
+test("background scroll identity uses the exact navigation profile link with an ASCII display name directly joined to its handle", async () => {
+  const f = fixture("ascii-display-name");
+  await f.browser.observe({ view: "people", limit: 5 });
+  await f.browser.act({ operation: "nextPeople" });
+  assert.ok(f.scroller.scrollTop > 0);
+  assert.equal(f.counts().presses, 0);
 });

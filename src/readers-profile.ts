@@ -17,7 +17,8 @@ export function readProfile({ handle }: any = {}): any {
       observedAt: new Date().toISOString(),
     };
   const buttons = Array.from<any>(main.querySelectorAll("button")).filter(
-    visible,
+    (e: any) =>
+      visible(e) && !e.closest('article,[data-testid="UserCell"],aside'),
   );
   const labels = buttons.map(
     (b: any) => b.getAttribute("aria-label") || b.innerText,
@@ -105,31 +106,69 @@ export function readProfile({ handle }: any = {}): any {
   );
   const following = counter(["following"]),
     followers = counter(["followers", "verified_followers"]);
-  const ready =
-    identityConfirmed &&
-    labels.filter((label: string) =>
+  const relationshipButtons = buttons.filter((button: any) =>
+    new RegExp(
+      `^(?:正在关注|取消关注|回关|关注|Following|Unfollow|Follow back|Follow) @${handle}$`,
+      "i",
+    ).test(button.getAttribute("aria-label") || button.innerText),
+  );
+  const headerComplete = () => {
+    if (
+      !identityConfirmed ||
+      relationshipButtons.length !== 1 ||
+      following.value === null ||
+      followers.value === null
+    )
+      return false;
+    const counterLinks = links.filter((a: any) =>
       new RegExp(
-        `^(?:正在关注|取消关注|回关|关注|Following|Unfollow|Follow back|Follow) @${handle}$`,
+        `^/${handle}/(?:following|followers|verified_followers)$`,
         "i",
-      ).test(label),
-    ).length === 1 &&
+      ).test(a.getAttribute("href") ?? ""),
+    );
+    if (counterLinks.length < 2) return false;
+    const nodes = [relationshipButtons[0], ...counterLinks];
+    let header = profileNames[0] as any;
+    while (
+      header &&
+      header !== main &&
+      !nodes.every((node: any) => header.contains(node))
+    )
+      header = header.parentElement;
+    if (
+      !header ||
+      header === main ||
+      header.matches?.('[data-testid="primaryColumn"]') ||
+      header.querySelector(
+        'article,[data-testid="UserCell"],[role="tablist"],[role="feed"]',
+      )
+    )
+      return false;
+    return (
+      !header.matches?.('[aria-busy="true"]') &&
+      !Array.from(
+        header.querySelectorAll('[role="progressbar"],[aria-busy="true"]'),
+      ).some(visible)
+    );
+  };
+  const identityReady =
+    identityConfirmed &&
+    relationshipButtons.length === 1 &&
     relationship !== "unknown" &&
-    following.value !== null &&
-    followers.value !== null &&
-    !Array.from(
-      main.querySelectorAll('[role="progressbar"],[aria-busy="true"]'),
-    ).some(visible) &&
     !Array.from(document.querySelectorAll('[role="alert"]')).some(visible);
-  const inboundRelationship = !ready
-    ? "unknown"
-    : indicators.length === 0
-      ? "not-following-you"
-      : indicators.length === 1 &&
-          /^(?:关注了你|Follows you)$/i.test(
-            indicators[0].textContent?.trim() ?? "",
-          )
+  const positiveIndicator =
+    indicators.length === 1 &&
+    /^(?:关注了你|Follows you)$/i.test(indicators[0].textContent?.trim() ?? "");
+  const inboundRelationship =
+    !identityReady ||
+    indicators.length > 1 ||
+    (indicators.length === 1 && !positiveIndicator)
+      ? "unknown"
+      : positiveIndicator || relationship === "follows-you"
         ? "follows-you"
-        : "unknown";
+        : headerComplete()
+          ? "not-following-you"
+          : "unknown";
   return {
     handle,
     blue,

@@ -282,7 +282,7 @@ export const readXObservation = (query) => {
             alerts: ["missing-main"],
             observedAt: new Date().toISOString(),
         };
-    const buttons = Array.from(main.querySelectorAll("button")).filter(visible);
+    const buttons = Array.from(main.querySelectorAll("button")).filter((e) => visible(e) && !e.closest('article,[data-testid="UserCell"],aside'));
     const labels = buttons.map((b) => b.getAttribute("aria-label") || b.innerText);
     const relationship = labels.includes(`正在关注 @${handle}`) ||
         labels.includes(`取消关注 @${handle}`) ||
@@ -340,20 +340,44 @@ export const readXObservation = (query) => {
             e.textContent?.trim().toLowerCase() === `@${handle}`.toLowerCase());
     const indicators = Array.from(main.querySelectorAll('[data-testid="userFollowIndicator"]')).filter((e) => visible(e) && !e.closest('article,[data-testid="UserCell"],aside'));
     const following = counter(["following"]), followers = counter(["followers", "verified_followers"]);
-    const ready = identityConfirmed &&
-        labels.filter((label) => new RegExp(`^(?:正在关注|取消关注|回关|关注|Following|Unfollow|Follow back|Follow) @${handle}$`, "i").test(label)).length === 1 &&
+    const relationshipButtons = buttons.filter((button) => new RegExp(`^(?:正在关注|取消关注|回关|关注|Following|Unfollow|Follow back|Follow) @${handle}$`, "i").test(button.getAttribute("aria-label") || button.innerText));
+    const headerComplete = () => {
+        if (!identityConfirmed ||
+            relationshipButtons.length !== 1 ||
+            following.value === null ||
+            followers.value === null)
+            return false;
+        const counterLinks = links.filter((a) => new RegExp(`^/${handle}/(?:following|followers|verified_followers)$`, "i").test(a.getAttribute("href") ?? ""));
+        if (counterLinks.length < 2)
+            return false;
+        const nodes = [relationshipButtons[0], ...counterLinks];
+        let header = profileNames[0];
+        while (header &&
+            header !== main &&
+            !nodes.every((node) => header.contains(node)))
+            header = header.parentElement;
+        if (!header ||
+            header === main ||
+            header.matches?.('[data-testid="primaryColumn"]') ||
+            header.querySelector('article,[data-testid="UserCell"],[role="tablist"],[role="feed"]'))
+            return false;
+        return (!header.matches?.('[aria-busy="true"]') &&
+            !Array.from(header.querySelectorAll('[role="progressbar"],[aria-busy="true"]')).some(visible));
+    };
+    const identityReady = identityConfirmed &&
+        relationshipButtons.length === 1 &&
         relationship !== "unknown" &&
-        following.value !== null &&
-        followers.value !== null &&
-        !Array.from(main.querySelectorAll('[role="progressbar"],[aria-busy="true"]')).some(visible) &&
         !Array.from(document.querySelectorAll('[role="alert"]')).some(visible);
-    const inboundRelationship = !ready
+    const positiveIndicator = indicators.length === 1 &&
+        /^(?:关注了你|Follows you)$/i.test(indicators[0].textContent?.trim() ?? "");
+    const inboundRelationship = !identityReady ||
+        indicators.length > 1 ||
+        (indicators.length === 1 && !positiveIndicator)
         ? "unknown"
-        : indicators.length === 0
-            ? "not-following-you"
-            : indicators.length === 1 &&
-                /^(?:关注了你|Follows you)$/i.test(indicators[0].textContent?.trim() ?? "")
-                ? "follows-you"
+        : positiveIndicator || relationship === "follows-you"
+            ? "follows-you"
+            : headerComplete()
+                ? "not-following-you"
                 : "unknown";
     return {
         handle,

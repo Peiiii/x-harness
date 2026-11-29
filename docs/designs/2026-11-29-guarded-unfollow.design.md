@@ -1,6 +1,6 @@
 # Guarded unfollow delivery
 
-contract-id: guarded-unfollow-20261129; flow: standard; risk: L3; retrospective_state: completed.
+contract-id: guarded-unfollow-20261129; flow: standard; risk: L3; retrospective_state: pending.
 Parent goal: a generic, usable guarded root unfollow API and matched checked local runtime, without changing existing follow/publish/reply accounting. Source: delegated user task, 2026-11-29. Platform acceptance remains with the authorized consumer; this repository uses synthetic data only.
 
 The consumer binds its existing actor/tab/store, supplies original task/action IDs, observed target, original historical ledger/action reference and explicit policy. `unfollowOne` validates original historical settled follow proof, conservatively ages its later observation/capture time, freshly reads the exact actor/target and both relationship directions, refuses blue/ratio/precision or authorization uncertainty, persists one intent, activates the unique relationship control and exact confirmation once, reloads and verifies the persisted absence. It returns a compact result/proof. On interruption/unknown the consumer calls `verifyUnfollow` with the original task/action ID only; it reloads and settles the original entry without another activation. Reusing IDs with another target or creating another ID for the same pending/settled target is rejected.
@@ -18,11 +18,11 @@ Design review: passed. Alternatives considered: expanding ActionKind increases u
 | ID | Required | Status | Current evidence |
 | --- | --- | --- | --- |
 | UF-01 | true | passed | `test/unfollow.test.mjs`: root factory + FileRoundStore + original historical ledger/proof + referenceRoot |
-| UF-02 | true | passed | `test/unfollow-readers.test.mjs`: real serialized profile and confirmation parsers with synthetic DOM fixtures |
+| UF-02 | true | passed | Repaired profile-header boundary: unique positive facts survive sibling/parent timeline loading; negative absence requires the complete nearest common header scope |
 | UF-03 | true | passed | Root synthetic interruption/restart/original-ID and active/dead owner cases; original reservation retained for live owner |
-| UF-04 | true | passed | Fresh pre-intent re-evaluation, identity/refusal/window gates and reverted-after-reload unknown |
+| UF-04 | true | passed | Fresh actor/refusal/reload gates plus canonical navigation-profile identity in scrolling and confirmation; ASCII display name concatenation regression passed |
 | UF-05 | true | passed | Deep-equal original actions/items/attempts and full regular regression suite |
-| UF-06 | true | passed | 1558 regular checks, 104 pinned-package cases, 4 release cases, 19 Skill examples; pushed source b833ada2d4ff and 286-file immutable manifest |
+| UF-06 | true | stale | Previous b833ada package remains historical evidence; rebuilt adoption repair package/manifest still required |
 
 Golden acceptance is assembled with synthetic FileRoundStore and DOM/browser fixtures through the root factory; no actual platform or private proof enters the repository. No performance promise. Single batch plan, no separate execution plan needed. Main/npm integration and real relationship outcome remain disclosed external boundaries.
 
@@ -49,3 +49,12 @@ Runtime source commit: `b833ada2d4ff06b48241e82a4c2167358636d7fd` (contains the 
 Final Review corrections are closed: an original same-handle follow intent/submitted/unknown prevents a new unfollow (also rechecked at intent/final confirmation); unrelated unknown handles continue independently and old actions remain unchanged. A verified original unfollow returns its existing proof with zero browser reads/reloads/activations after task/options/actor checks; missing proof refuses. Synthetic assertions cover both boundaries.
 
 `retrospective_decision: updated-original-owners`. The reusable increments are the shared refusal owner, original-history linkage, per-target unresolved guard and verified receipt fast path, plus bounded background DOM advancement instead of an ineffective keyboard boundary. These are encoded in source/regressions and this maintenance entry; no new global rule or guessed keyboard cause is added. All Required IDs passed within the delegated SDK/source/local-build scope. The authorized consumer owns real target/profile/confirmation/persisted-relationship acceptance and actual list-window adoption. No actual account, browser, proof, ledger or credential was accessed here. npm/website remain for the next related consolidated public release after consumer acceptance; this verified local build is immediately adoptable under the existing maintenance policy.
+
+
+## Adoption repair revision (2026-11-29)
+
+The consumer's first real read-only adoption did not pass: profile inbound facts stayed unknown because timeline/recommendation progressbars outside the complete header were treated as header loading; background list advancement refused because an ASCII display name directly concatenated with its @handle violated an invented leading-word-boundary condition. No actual unfollow was submitted or credited. The root browser/account observations and account ledger remain consumer-owned; this repository uses only synthetic structural facts. This is a reopening of UF-02/UF-04/UF-06, not a reduction of required behavior.
+
+Correction: positive, uniquely identity/control-bound follow-back indicators are independent of unrelated timeline loading. Negative absence requires counters and the nearest common container of UserName, exact relationship button and both counters; main/primaryColumn, a timeline-containing container or loading in that header is insufficient. Parent/sibling progressbars cannot negate that complete header. Visible non-profile article/person-cell controls are excluded from profile relationship controls.
+
+Correction: both guarded scroll and unfollow confirmation use the existing exact visible AppTabBar_Profile_Link href as account identity. Display names and account-switcher text are not an independent identity or whitespace contract. The exact route/target, unique scope/control/anchor, alerts, intent, one activation and durable reload gates remain. Five regressions fail on the preceding source, including a complete header with two outer progressbars and ASCII display-name/handle concatenation in both boundaries. The repaired source passes 105 adjacent directed cases, the 1563-test regular check and 19 compiled Skill examples. Implementation Review: no findings. Full matched package rebuild and manifest are required before adoption; live relationship/window acceptance remains unverified here.

@@ -10,6 +10,9 @@ function element(text = "", options = {}) {
     innerText: text,
     getClientRects: () => [{}],
     closest: () => (options.nested ? {} : null),
+    contains(other) {
+      return other === this;
+    },
     getAttribute: (key) =>
       key === "aria-label"
         ? (options.label ?? null)
@@ -25,16 +28,37 @@ function profile(mode) {
   const span = element(mode === "wrong-header" ? "@other" : "@reader");
   const name = element("Reader @reader", { querySelectorAll: () => [span] });
   const indicator = element(
-    mode === "bad-indicator" ? "Loading" : "Follows you",
+    mode === "bad-indicator"
+      ? "Loading"
+      : mode.startsWith("timeline-loading")
+        ? "关注了你"
+        : "Follows you",
     { nested: mode === "article-indicator" },
   );
-  const button = element("", { label: "正在关注 @reader" });
+  const button = element("", {
+    label:
+      mode === "timeline-loading-followback"
+        ? "回关 @reader"
+        : "正在关注 @reader",
+  });
   const links = [
     element("100 Following", { href: "/reader/following" }),
     element(mode === "rounded" ? "1.5K Followers" : "150 Followers", {
       href: "/reader/followers",
     }),
   ];
+  const loading = element(),
+    outsideLoading = element();
+  const header = {
+    parentElement: null,
+    matches: () => false,
+    contains: (e) => [name, button, indicator, loading, ...links].includes(e),
+    querySelectorAll: (s) =>
+      s.includes("progressbar") && mode === "loading" ? [loading] : [],
+    querySelector: () => null,
+  };
+  for (const e of [name, button, indicator, loading, ...links])
+    e.parentElement = header;
   const main = {
     querySelector: () => null,
     querySelectorAll: (s) => {
@@ -52,14 +76,30 @@ function profile(mode) {
             ? [name, name]
             : [name];
       if (s === '[data-testid="userFollowIndicator"]')
-        return ["follows", "article-indicator", "bad-indicator"].includes(mode)
+        return [
+          "follows",
+          "article-indicator",
+          "bad-indicator",
+          "timeline-loading-followback",
+          "timeline-loading-following",
+        ].includes(mode)
           ? [indicator]
           : [];
       if (s.includes("progressbar"))
-        return mode === "loading" ? [element()] : [];
+        return mode === "loading"
+          ? [loading]
+          : mode.startsWith("timeline-loading")
+            ? [outsideLoading, outsideLoading]
+            : [];
       return [];
     },
   };
+  const headerParent = {
+    parentElement: main,
+    contains: () => true,
+    querySelectorAll: () => [outsideLoading],
+  };
+  header.parentElement = headerParent;
   return runInNewContext(`(${readProfile.toString()})({handle:'reader'})`, {
     document: {
       querySelector: () => (mode === "missing-main" ? null : main),
@@ -95,6 +135,21 @@ for (const mode of [
     if (mode === "follows") assert.equal(p.relationship, "following");
   });
 }
+for (const mode of [
+  "timeline-loading-followback",
+  "timeline-loading-following",
+  "timeline-loading-negative",
+]) {
+  test(`profile header facts ignore two unrelated timeline progressbars: ${mode}`, () => {
+    const p = profile(mode);
+    assert.equal(
+      p.inboundRelationship,
+      mode === "timeline-loading-negative"
+        ? "not-following-you"
+        : "follows-you",
+    );
+  });
+}
 test("rounded profile counts retain raw numeric precision for conservative admission", () => {
   const p = profile("rounded");
   assert.equal(p.followers.value, 1500);
@@ -114,6 +169,7 @@ for (const mode of [
   "wrong-label",
   "alert",
   "no-dialog",
+  "ascii-display-name",
 ]) {
   test(`exact confirmation DOM fixture: ${mode}`, () => {
     const confirm = element(mode === "wrong-label" ? "Follow" : "Unfollow");
@@ -128,13 +184,21 @@ for (const mode of [
       { contains: () => mode !== "outside-dialog" },
     );
     const account = element(
-      "Account @" +
+      (mode === "ascii-display-name" ? "Alice@" : "Account @") +
         (mode === "wrong-account"
           ? "other"
           : mode === "account-prefix"
             ? "owner_extra"
             : "owner"),
     );
+    const profileLink = element("", {
+      href:
+        mode === "wrong-account"
+          ? "/other"
+          : mode === "account-prefix"
+            ? "/owner_extra"
+            : "/owner",
+    });
     const doc = {
       querySelectorAll: (selector) => {
         if (selector.includes('role="dialog"'))
@@ -145,6 +209,7 @@ for (const mode of [
               : [dialog];
         if (selector.includes("confirmationSheetConfirm")) return [confirm];
         if (selector.includes("AccountSwitcher")) return [account];
+        if (selector.includes("AppTabBar_Profile_Link")) return [profileLink];
         if (selector.includes('role="alert"'))
           return mode === "alert" ? [element("refusal")] : [];
         return [];
@@ -162,6 +227,6 @@ for (const mode of [
         },
       },
     );
-    assert.equal(r.confirmed, mode === "valid");
+    assert.equal(r.confirmed, ["valid", "ascii-display-name"].includes(mode));
   });
 }
