@@ -568,3 +568,31 @@ for (const mode of [
     assert.deepEqual(after.executions, before.executions);
   });
 }
+
+for (const mode of ["same-target", "other-target"]) {
+  test(`an original unknown follow locks only its own target before a new unfollow: ${mode}`, async (t) => {
+    const f = setup(t);
+    await f.store.transaction(({ state }) => {
+      state.actions.push({
+        id: "original-pending-follow",
+        kind: "follow",
+        status: "unknown",
+        handle: mode === "same-target" ? "READER" : "unrelated_peer",
+      });
+      return state;
+    });
+    const old = structuredClone((await f.store.load()).state.actions);
+    const r = await f.api.unfollowOne(f.args);
+    assert.equal(
+      r.status,
+      mode === "same-target" ? "needsDecision" : "verified",
+      JSON.stringify(r),
+    );
+    assert.deepEqual((await f.store.load()).state.actions, old);
+    if (mode === "same-target") {
+      assert.equal(r.reason, "unfollow-target-follow-unresolved");
+      assert.equal(f.counters().clicks, 0);
+      assert.equal((await f.store.load()).state.unfollows, undefined);
+    }
+  });
+}

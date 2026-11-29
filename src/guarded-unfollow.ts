@@ -214,7 +214,9 @@ export class GuardedUnfollow {
         accountHandle: account,
         beforeConfirm: async () => {
           const latest = (await this.deps.store.load()).state;
-          const reason = this.admission.permission(latest, this.clock());
+          const reason =
+            this.admission.permission(latest, this.clock()) ??
+            this.admission.targetRefusal(latest, args!.target.handle);
           if (
             reason ||
             latest.batchId !== ids.taskId ||
@@ -229,7 +231,9 @@ export class GuardedUnfollow {
           const denied = this.admission.eligible(fresh, args!);
           if (denied) throw Error(denied);
           await this.deps.store.transaction(({ state: current }) => {
-            const deny = this.admission.permission(current, this.clock());
+            const deny =
+              this.admission.permission(current, this.clock()) ??
+              this.admission.targetRefusal(current, args!.target.handle);
             if (
               deny ||
               current.batchId !== ids.taskId ||

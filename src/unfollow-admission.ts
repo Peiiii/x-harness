@@ -110,7 +110,19 @@ export class UnfollowAdmission {
       typeof policy.requireBlue !== "boolean"
     )
       throw Error("unfollow-policy-required");
+    const pending = this.targetRefusal(state, args.target.handle);
+    if (pending) throw Error(pending);
     return this.history(args, state.accountHandle, now);
+  }
+  public targetRefusal(state: BoundaryRecord, handle: string): string | null {
+    return (state.actions ?? []).some(
+      (a: BoundaryRecord) =>
+        a.kind === "follow" &&
+        sameHandle(a.handle, handle) &&
+        ["intent", "submitted", "unknown"].includes(a.status),
+    )
+      ? "unfollow-target-follow-unresolved"
+      : null;
   }
   private history(args: UnfollowOptions, account: string, now: number) {
     const { store } = this.deps;
