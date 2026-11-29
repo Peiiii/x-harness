@@ -233,7 +233,12 @@ export class GuardedUnfollow {
           const latest = (await this.deps.store.load()).state;
           const reason =
             this.admission.permission(latest, this.clock()) ??
-            this.admission.targetRefusal(latest, args!.target.handle);
+            this.admission.targetRefusal(
+              latest,
+              args!.target.handle,
+              args!.policy.minimumFollowingAgeMs,
+              this.clock(),
+            );
           if (
             reason ||
             latest.batchId !== ids.taskId ||
@@ -250,7 +255,12 @@ export class GuardedUnfollow {
           await this.deps.store.transaction(({ state: current }) => {
             const deny =
               this.admission.permission(current, this.clock()) ??
-              this.admission.targetRefusal(current, args!.target.handle);
+              this.admission.targetRefusal(
+                current,
+                args!.target.handle,
+                args!.policy.minimumFollowingAgeMs,
+                this.clock(),
+              );
             if (
               deny ||
               current.batchId !== ids.taskId ||

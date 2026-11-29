@@ -623,3 +623,46 @@ test("verified unfollow entries return their original proof without another read
   assert.deepEqual(f.counters(), before);
   assert.ok(before.reads > 0);
 });
+
+for (const mode of ["same-target-recent", "other-target-recent"]) {
+  test(`old historical proof cannot hide a recent verified refollow: ${mode}`, async (t) => {
+    const f = setup(t),
+      old = new Date(NOW - 5 * 86400000).toISOString(),
+      recent = new Date(NOW - 86400000).toISOString();
+    f.proof.capturedAt = f.proof.observation.observedAt = old;
+    f.saveHistory();
+    const proof = await f.store.recordProof({
+      capturedAt: recent,
+      observation: {
+        ...f.proof.observation,
+        handle: mode === "same-target-recent" ? "reader" : "unrelated_peer",
+        observedAt: recent,
+      },
+    });
+    await f.store.transaction(({ state }) => {
+      state.actions.push({
+        id: "recent-verified-follow",
+        kind: "follow",
+        status: "verified",
+        handle: mode === "same-target-recent" ? "READER" : "unrelated_peer",
+        accountHandle: "Pei",
+        intentAt: recent,
+        resultEvidence: proof,
+      });
+      return state;
+    });
+    const before = (await f.store.load()).state.actions;
+    const r = await f.api.unfollowOne(f.args);
+    assert.equal(
+      r.status,
+      mode === "same-target-recent" ? "needsDecision" : "verified",
+      JSON.stringify(r),
+    );
+    assert.deepEqual((await f.store.load()).state.actions, before);
+    if (mode === "same-target-recent") {
+      assert.equal(r.reason, "unfollow-target-follow-too-recent");
+      assert.equal(f.counters().clicks, 0);
+      assert.equal((await f.store.load()).state.unfollows, undefined);
+    }
+  });
+}

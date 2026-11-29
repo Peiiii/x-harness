@@ -110,19 +110,40 @@ export class UnfollowAdmission {
       typeof policy.requireBlue !== "boolean"
     )
       throw Error("unfollow-policy-required");
-    const pending = this.targetRefusal(state, args.target.handle);
+    const pending = this.targetRefusal(
+      state,
+      args.target.handle,
+      args.policy.minimumFollowingAgeMs,
+      now,
+    );
     if (pending) throw Error(pending);
     return this.history(args, state.accountHandle, now);
   }
-  public targetRefusal(state: BoundaryRecord, handle: string): string | null {
-    return (state.actions ?? []).some(
+  public targetRefusal(
+    state: BoundaryRecord,
+    handle: string,
+    minimumFollowingAgeMs: number,
+    now: number,
+  ): string | null {
+    const follows = (state.actions ?? []).filter(
       (a: BoundaryRecord) =>
-        a.kind === "follow" &&
-        sameHandle(a.handle, handle) &&
+        a.kind === "follow" && sameHandle(a.handle, handle),
+    );
+    if (
+      follows.some((a: BoundaryRecord) =>
         ["intent", "submitted", "unknown"].includes(a.status),
+      )
     )
-      ? "unfollow-target-follow-unresolved"
-      : null;
+      return "unfollow-target-follow-unresolved";
+    for (const action of follows.filter(
+      (a: BoundaryRecord) => a.status === "verified",
+    )) {
+      const at = Date.parse(action.intentAt);
+      if (!Number.isFinite(at)) return "unfollow-target-follow-age-unconfirmed";
+      if (now - at < minimumFollowingAgeMs)
+        return "unfollow-target-follow-too-recent";
+    }
+    return null;
   }
   private history(args: UnfollowOptions, account: string, now: number) {
     const { store } = this.deps;
