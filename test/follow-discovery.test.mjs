@@ -200,3 +200,38 @@ test("ordinary five-row discovery does not require unsupported bulk/reset host c
   assert.equal(calls[0].reset, undefined);
   assert.equal(calls[1].offset, 1);
 });
+
+test("follow discovery preserves both outbound-unfollowed relationships without approving them", async () => {
+  const people = ["not-following", "follows-you", "following", "unknown"].map(
+    (relationship, i) => ({
+      handle: "fixture_" + i,
+      relationship,
+      blue: true,
+      biography: "AI developer",
+    }),
+  );
+  const api = new FollowDiscovery(
+    async () => ({
+      status: "observed",
+      fresh: true,
+      evidenceRef: "synthetic-proof",
+      people,
+    }),
+    { clock: () => Date.parse("2026-11-29T10:00:00+08:00") },
+  );
+  const r = await api.run({
+    target: {
+      url: "https://x.com/seed/verified_followers",
+      evidenceRef: "seed",
+    },
+    requireBlue: true,
+    terms: ["AI"],
+    maxWindows: 1,
+  });
+  assert.deepEqual(
+    r.candidates.map((p) => p.relationship),
+    ["not-following", "follows-you"],
+  );
+  assert.equal(r.requiresReview, true);
+  assert.equal(r.complete, false);
+});

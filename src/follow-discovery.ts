@@ -68,7 +68,7 @@ export class FollowDiscovery {
         seen.add(key);
         added++;
         if (
-          p.relationship !== "not-following" ||
+          !["not-following", "follows-you"].includes(p.relationship ?? "") ||
           excluded.has(key) ||
           (args.requireBlue && p.blue !== true) ||
           (args.terms?.length &&
