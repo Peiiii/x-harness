@@ -1,6 +1,6 @@
 # Search expansion refusal checkpoint
 
-contract-id: search-expansion-checkpoint-20261129; flow: bugfix; risk: L3; retrospective_state: pending.
+contract-id: search-expansion-checkpoint-20261129; flow: bugfix; risk: L3; retrospective_state: completed.
 Goal: after a real obscured expansion refusal, a caller can recover each originally observed legal target through the existing readPost permalink API without repeating the refused click or mistaking truncated text for complete content.
 
 Source: delegated consumer failure, 2026-11-29. The search owner observed targets, then Chrome rejected expandPost as obscured. The uncaught refusal reached GrowthReading's generic diagnostic catch and discarded those targets. No real account/browser/proof/ledger is accessed in this delivery. Existing write actors and running bindings remain untouched.
@@ -19,7 +19,7 @@ Because PlatformCollections is at its existing 1000-line limit, its existing coh
 | SEC-02 | true | passed | Original per-window proofs, legal identity/URL, partial-body flags and filtering preserved |
 | SEC-03 | true | passed | Same-ID root readPost recovers full text without a second expand attempt |
 | SEC-04 | true | passed | Normal expansion/resume/alerts/identity/other failures and existing APIs retained |
-| SEC-05 | true | not-run | Type/tests/Review, safe source push and complete immutable package/manifest |
+| SEC-05 | true | passed | Type/tests/Review, safe source push and complete immutable package/manifest |
 
 ## Same-batch admission corrections
 
@@ -36,3 +36,11 @@ The original GrowthPolicy.guardInput now symmetrically refuses a new follow agai
 ## Implementation Review
 
 Implementation Review passed with zero findings: exact refusal scope, original per-window store evidence, author/ID/permalink conflicts and filters, truthful partial projection, shared pre-intent/final guard ownership, local batch continuation, immutable old actions/counters and read-only recovery were checked. Type/contracts/maintainability/format/generated observation passed; 1592 regular tests and 20 matched Skill examples passed. No browser/account evidence or runtime adoption is claimed by this code-only delivery. The existing running consumer binding is not replaced. Package release remains local per maintenance policy.
+
+## Delivery evidence and retrospective
+
+Source build: `36d8089fc2ac8f7d0830c30847d75bb8a2a92b27`, including separate admission (`a7c3047`) and discovery (`63e9b55`) commits. Original main checkout WIP was untouched. The committed-source release builder completed the matching 0.2.76 package; 171 tests imported the pinned package, and all 4 release artifact tests passed. The complete immutable directory is `.local/runtime/search-checkpoint-36d8089fc2ac/`, with 291 package files enumerated by `manifest.json`, including the nested extension manifest. All hashes and the root module import were checked. Manifest SHA256: `6b8de7130df5a0f3c6447c7496faf60bc520febc5b104e3b6c24ccccf3d823e2`. Synthetic validation receipt: `.local/validation/search-checkpoint-36d8089fc2ac.json`. Runtime source commit intentionally precedes this documentation-only closure commit.
+
+Reusable correction: a semantic refusal after observing legal read targets must preserve the already-observed target and per-window proof as explicitly stale/partial evidence, rather than collapsing the whole result to a diagnostic. This enables the existing exact-ID read path to recover without bypassing the refusal. The checkpoint remains restricted to the demonstrated obscured expansion boundary. Identity conflicts and unsafe windows are excluded, while their original safe window proof remains available. Same-target relationship mutations also require symmetric unresolved guards at the original common intent boundary; they must not become account-wide bans.
+
+Operational acceptance and safe adoption remain consumer-owned. No real platform acceptance, npm publication, website deployment or running actor replacement is claimed here. Copy the entire immutable directory to the consumer's permitted runtime root, update only its destination moduleURL and use the original local-adoption owner with this validation reference.
