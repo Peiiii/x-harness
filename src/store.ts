@@ -47,6 +47,7 @@ export interface RoundStore {
   path: string;
   evidenceExists(path: string): boolean;
   fingerprint(path: string): string;
+  readEvidenceText?(path: string): string;
   processId: number | null;
   ownerAlive(pid: unknown): boolean;
   transaction(
@@ -117,6 +118,12 @@ export class FileRoundStore implements RoundStore {
         this.#referenceRoot ? resolve(this.#referenceRoot, file) : file,
       );
     this.processId = typeof process !== "undefined" ? process.pid : null;
+  }
+  public readEvidenceText(file: string): string {
+    return readFileSync(
+      this.#referenceRoot ? resolve(this.#referenceRoot, file) : resolve(file),
+      "utf8",
+    );
   }
   public fingerprint(file: string) {
     return hash(

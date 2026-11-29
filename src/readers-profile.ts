@@ -12,6 +12,7 @@ export function readProfile({ handle }: any = {}): any {
       handle,
       blue: null,
       relationship: "unknown",
+      inboundRelationship: "unknown",
       alerts: ["missing-main"],
       observedAt: new Date().toISOString(),
     };
@@ -23,16 +24,22 @@ export function readProfile({ handle }: any = {}): any {
   );
   const relationship =
     labels.includes(`正在关注 @${handle}`) ||
-    labels.includes(`取消关注 @${handle}`)
+    labels.includes(`取消关注 @${handle}`) ||
+    labels.includes(`Following @${handle}`) ||
+    labels.includes(`Unfollow @${handle}`)
       ? "following"
-      : labels.includes(`回关 @${handle}`)
+      : labels.includes(`回关 @${handle}`) ||
+          labels.includes(`Follow back @${handle}`)
         ? "follows-you"
-        : labels.includes(`关注 @${handle}`)
+        : labels.includes(`关注 @${handle}`) ||
+            labels.includes(`Follow @${handle}`)
           ? "not-following"
           : "unknown";
   const badges = buttons
     .filter(
-      (b: any) => b.getAttribute("aria-label") === "提供已验证账号的详细信息。",
+      (b: any) =>
+        b.getAttribute("aria-label") === "提供已验证账号的详细信息。" &&
+        !b.closest('article,[data-testid="UserCell"],aside'),
     )
     .map((b: any) => b.querySelector("svg"))
     .filter(Boolean);
@@ -77,10 +84,57 @@ export function readProfile({ handle }: any = {}): any {
       url: hrefs.length === 1 ? "https://x.com" + hrefs[0] : null,
     };
   };
+  const profileNames = Array.from(
+    main.querySelectorAll('[data-testid="UserName"]'),
+  ).filter(
+    (e: any) =>
+      visible(e) && !e.closest('article,[data-testid="UserCell"],aside'),
+  );
+  const identityConfirmed =
+    profileNames.length === 1 &&
+    Array.from(profileNames[0].querySelectorAll("span")).some(
+      (e: any) =>
+        visible(e) &&
+        e.textContent?.trim().toLowerCase() === `@${handle}`.toLowerCase(),
+    );
+  const indicators = Array.from(
+    main.querySelectorAll('[data-testid="userFollowIndicator"]'),
+  ).filter(
+    (e: any) =>
+      visible(e) && !e.closest('article,[data-testid="UserCell"],aside'),
+  );
+  const following = counter(["following"]),
+    followers = counter(["followers", "verified_followers"]);
+  const ready =
+    identityConfirmed &&
+    labels.filter((label: string) =>
+      new RegExp(
+        `^(?:正在关注|取消关注|回关|关注|Following|Unfollow|Follow back|Follow) @${handle}$`,
+        "i",
+      ).test(label),
+    ).length === 1 &&
+    relationship !== "unknown" &&
+    following.value !== null &&
+    followers.value !== null &&
+    !Array.from(
+      main.querySelectorAll('[role="progressbar"],[aria-busy="true"]'),
+    ).some(visible) &&
+    !Array.from(document.querySelectorAll('[role="alert"]')).some(visible);
+  const inboundRelationship = !ready
+    ? "unknown"
+    : indicators.length === 0
+      ? "not-following-you"
+      : indicators.length === 1 &&
+          /^(?:关注了你|Follows you)$/i.test(
+            indicators[0].textContent?.trim() ?? "",
+          )
+        ? "follows-you"
+        : "unknown";
   return {
     handle,
     blue,
     relationship,
+    inboundRelationship,
     relationshipControls: labels
       .filter(
         (label: any) =>
@@ -90,8 +144,8 @@ export function readProfile({ handle }: any = {}): any {
     biography:
       main.querySelector<HTMLElement>('[data-testid="UserDescription"]')
         ?.innerText ?? null,
-    following: counter(["following"]),
-    followers: counter(["followers", "verified_followers"]),
+    following,
+    followers,
     alerts: Array.from<any>(
       document.querySelectorAll<HTMLElement>('[role="alert"]'),
     )

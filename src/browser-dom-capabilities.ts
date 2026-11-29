@@ -11,6 +11,12 @@ export class DOMCapabilities {
   }
   public capabilities(operation: any): any {
     const base = missingMethods(this.#tab?.playwright, ["evaluate"]);
+    if (operation === "unfollowOne")
+      return [
+        ...base,
+        ...this.capabilities("refreshPerson"),
+        ...missingMethods(this.#tab?.playwright, ["locator"]),
+      ];
     if (["likePostAndComments", "readPostComments"].includes(operation))
       return this.threadLikeCapabilities(base);
     if (operation === "resetPeople")

@@ -30,18 +30,12 @@ import type {
   FeedbackEvidence,
 } from "./types.js";
 import type { BoundaryRecord } from "./boundary.js";
-/** Internal dependencies; only the normal X factory is exported from the root. */
-export interface BusinessDependencies {
-  originalContentGuard?: import("./types.js").OriginalContentGuard;
-  media?: import("./post-media.js").PostMedia;
-  screenshots?: import("./account-screenshots.js").AccountScreenshots;
-  platform: BoundaryRecord;
-  store: import("./store.js").RoundStore;
-  clock?: () => number;
-  sleep?: (ms: number) => Promise<void>;
-  executor?: BoundaryRecord;
-}
+export type { BusinessDependencies } from "./business-dependencies.js";
+import type { BusinessDependencies } from "./business-dependencies.js";
+import { GuardedUnfollow } from "./guarded-unfollow.js";
 export class BusinessHarness implements XGrowthHarness {
+  unfollowOne: XGrowthHarness["unfollowOne"];
+  verifyUnfollow: XGrowthHarness["verifyUnfollow"];
   readonly followCallBudgetVersion = 1 as const;
   configureOriginalCadence: OriginalPostCadence["configure"];
   captureAccountScreenshot: XGrowthHarness["captureAccountScreenshot"];
@@ -58,6 +52,9 @@ export class BusinessHarness implements XGrowthHarness {
   #clock!: () => number;
   #executor?: import("./types.js").Executor;
   constructor(dependencies: BusinessDependencies) {
+    const unfollow = new GuardedUnfollow(dependencies);
+    this.unfollowOne = unfollow.run.bind(unfollow);
+    this.verifyUnfollow = unfollow.verify.bind(unfollow);
     this.#media = dependencies.media;
     this.readPostMedia = this.readPostMedia.bind(this);
     this.captureAccountScreenshot =

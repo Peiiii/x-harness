@@ -1,3 +1,4 @@
+import { PlatformUnfollow } from "./platform-unfollow.js";
 import { OriginalSearchVerification } from "./original-search-verification.js";
 import { PlatformThreadLikes } from "./platform-thread-likes.js";
 import { createPlatformObservation } from "./platform-observation.js";
@@ -8,6 +9,8 @@ import { createPlatformWriting } from "./platform-writing.js";
 import { createPlatformCapabilities } from "./platform-capabilities.js";
 export { xURL } from "./platform-rules.js";
 export class XPlatform {
+  unfollowOne!: PlatformUnfollow["unfollowOne"];
+  verifyUnfollow!: PlatformUnfollow["verifyUnfollow"];
   readonly #clock!: any;
   #createPlatformObservationResult!: ReturnType<
     typeof createPlatformObservation
@@ -287,6 +290,9 @@ export class XPlatform {
     this.#readAccount = this.#createPlatformObservationResult.readAccount;
     this.#readFeedback = readFeedback;
     this.#readPerson = readPerson;
+    const unfollow = new PlatformUnfollow(browser, readPerson);
+    this.unfollowOne = unfollow.unfollowOne.bind(unfollow);
+    this.verifyUnfollow = unfollow.verifyUnfollow.bind(unfollow);
     this.#readPost = readPost;
     this.#createPlatformCollectionsResult = createPlatformCollections({
       ready: this.#ready,

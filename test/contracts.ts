@@ -112,3 +112,29 @@ const media: Promise<PostMediaResult> = api.readPostMedia({
   timeoutMs: 10000,
 });
 void media;
+
+api.unfollowOne({
+  taskId: "round",
+  actionId: "unfollow-original",
+  target: { handle: "peer", url: "https://x.com/peer", evidenceRef: "/proof" },
+  history: { ledgerPath: "/history.md", actionId: "follow-original" },
+  authorization: { userAuthorized: true, evidenceRef: "/authorization" },
+  policy: {
+    minimumFollowingAgeMs: 1,
+    preserveFollowerRatioAtLeast: 2,
+    requireBlue: true,
+  },
+});
+api.verifyUnfollow({ taskId: "round", actionId: "unfollow-original" });
+api.verifyUnfollow({
+  taskId: "round",
+  actionId: "unfollow-original",
+  // @ts-expect-error Recovery accepts only the original persisted IDs.
+  target: { handle: "other" },
+});
+api.unfollowOne({
+  taskId: "round",
+  actionId: "unfollow",
+  // @ts-expect-error Bare caller timestamps cannot replace original historical proof.
+  followedAt: "2000-01-01T00:00:00Z",
+});

@@ -48,39 +48,15 @@ export class FollowPriority {
     const item = state.items.find((i: BoundaryRecord) => i.kind === "follow");
     if (!item || item.verified >= item.planned)
       return { ready: false, reason: "follow-target-reached" };
-    const recovery = executor.currentRecovery;
-    const unresolved = state.actions.find(
-      (a: BoundaryRecord) =>
-        a.kind === "follow" &&
-        a.id === recovery?.originalUnknownActionId &&
-        ["intent", "submitted", "unknown"].includes(a.status),
+    const refusal = followWriteRestriction(state, executorId, now, (ref) =>
+      this.store.evidenceExists(ref),
     );
-    if (
-      recovery?.firstRecoveryFailed === true &&
-      recovery.writeResumeRequiresNewActualEvidence === true &&
-      unresolved &&
-      executor.followBackoff?.actionId === unresolved.id &&
-      executor.followBackoff?.originalRefusalEvidenceRef ===
-        recovery.evidenceRef &&
-      this.store.evidenceExists(recovery.evidenceRef)
-    )
-      return { ready: false, reason: "follow-recovery-unconfirmed" };
+    if (refusal) return refusal;
     const backoffs = Object.values(state.executions ?? {})
       .map((e: any) => e.followBackoff)
       .filter(
         (b: any) => b && Number.isFinite(Date.parse(b.nextEligibleCheckAt)),
       );
-    const latest = Math.max(
-      0,
-      ...backoffs.map((b: any) => Date.parse(b.nextEligibleCheckAt)),
-    );
-    const next = Math.max(latest, Date.parse(item.resumeAt ?? "") || 0);
-    if (next > now)
-      return {
-        ready: false,
-        reason: "follow-backoff",
-        resumeAt: new Date(next).toISOString(),
-      };
     const wait = this.followWait(state, executor);
     if (wait)
       return { ready: false, reason: wait.reason, resumeAt: wait.resumeAt };
@@ -254,4 +230,50 @@ export class FollowPriority {
     const followResult = await follow.followBatch(args.follow);
     return { selected: "follow", replyResult, followResult };
   }
+}
+
+/** Shared platform refusal boundary; target goals and internal pacing remain caller-owned. */
+export function followWriteRestriction(
+  state: BoundaryRecord,
+  executorId: string,
+  now: number,
+  evidenceExists: (ref: string) => boolean,
+) {
+  const executor = state.executions?.[executorId] ?? {};
+  const item =
+    state.items?.find((i: BoundaryRecord) => i.kind === "follow") ?? {};
+  const recovery = executor.currentRecovery;
+  const unresolved = (state.actions ?? []).find(
+    (a: BoundaryRecord) =>
+      a.kind === "follow" &&
+      a.id === recovery?.originalUnknownActionId &&
+      ["intent", "submitted", "unknown"].includes(a.status),
+  );
+  if (
+    recovery?.firstRecoveryFailed === true &&
+    recovery.writeResumeRequiresNewActualEvidence === true &&
+    unresolved &&
+    executor.followBackoff?.actionId === unresolved.id &&
+    executor.followBackoff?.originalRefusalEvidenceRef ===
+      recovery.evidenceRef &&
+    evidenceExists(recovery.evidenceRef)
+  )
+    return { ready: false, reason: "follow-recovery-unconfirmed" };
+  const backoffs = Object.values(state.executions ?? {})
+    .map((e: any) => e.followBackoff)
+    .filter(
+      (b: any) => b && Number.isFinite(Date.parse(b.nextEligibleCheckAt)),
+    );
+  const latest = Math.max(
+    0,
+    ...backoffs.map((b: any) => Date.parse(b.nextEligibleCheckAt)),
+  );
+  const next = Math.max(latest, Date.parse(item.resumeAt ?? "") || 0);
+  if (next > now)
+    return {
+      ready: false,
+      reason: "follow-backoff",
+      resumeAt: new Date(next).toISOString(),
+    };
+  return null;
 }

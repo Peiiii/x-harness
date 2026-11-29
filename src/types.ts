@@ -1,3 +1,7 @@
+import type { UnfollowAPI } from "./unfollow-types.js";
+import type { PersonEvidence } from "./person-types.js";
+export type { CounterEvidence, PersonEvidence } from "./person-types.js";
+export type * from "./unfollow-types.js";
 import type { ObservedReadHttp } from "./read-failure-types.js";
 export type { ObservedReadHttp } from "./read-failure-types.js";
 /** Public business contract. Raw browser observations never cross this interface. */
@@ -78,22 +82,6 @@ export interface PostEvidence {
   videoElements?: number;
   needsExpansion?: boolean;
   missing?: string[];
-}
-export interface CounterEvidence {
-  value?: number | null;
-  raw?: string | null;
-  text?: string | string[] | null;
-  precision?: string;
-  url?: string | null;
-}
-export interface PersonEvidence {
-  handle: string;
-  url?: string;
-  blue?: boolean | null;
-  relationship?: string;
-  biography?: string | null;
-  following?: CounterEvidence | null;
-  followers?: CounterEvidence | null;
 }
 export interface FeedbackEvidence {
   id: string;
@@ -884,7 +872,7 @@ export interface ReplyBatchResult {
   pendingReplyActionIds?: string[];
   interactionEvidenceRef?: EvidenceRef;
 }
-export interface XGrowthHarness {
+export interface XGrowthHarness extends UnfollowAPI {
   readonly followCallBudgetVersion?: 1;
   usageStatus?(): import("./usage.js").XUsageStatus;
   pinPost?(

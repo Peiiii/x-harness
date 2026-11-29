@@ -192,6 +192,7 @@ function person(value: unknown): PersonEvidence {
       "url",
       "blue",
       "relationship",
+      "inboundRelationship",
       "biography",
     ]) as unknown as PersonEvidence;
   for (const key of ["following", "followers"] as const) {

@@ -201,6 +201,8 @@ export class NativeXBrowser {
     return collectCreatorNative(this.#low, args);
   }
   public capabilities(operation: any): any {
+    if (operation === "unfollowOne")
+      return ["DOM-unfollow-confirmation-required"];
     if (operation === "readPeople") return ["native-people-blue-evidence"];
     if (
       [
