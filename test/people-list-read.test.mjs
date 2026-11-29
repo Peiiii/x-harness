@@ -175,7 +175,8 @@ test("DOM list advance uses one unique freshly observed handle and rejects stale
   const { createDOMXBrowser } = await import(root + "browser-dom.js");
   const presses = [];
   const locatorPresses = [];
-  let count = 1;
+  let count = 1,
+    scrolls = 0;
   const link = {
     filter() {
       return this;
@@ -189,26 +190,31 @@ test("DOM list advance uses one unique freshly observed handle and rejects stale
       presses.push(key);
     },
     playwright: {
-      evaluate: async () => ({
-        page: target.url,
-        people: [row],
-        accountHandle: "fixture_self",
-        alerts: [],
-        needsStateCheck: false,
-      }),
+      evaluate: async (fn) =>
+        fn.name === "scrollPeopleList"
+          ? (scrolls++, { advanced: true })
+          : {
+              page: target.url,
+              people: [row],
+              accountHandle: "fixture_self",
+              alerts: [],
+              needsStateCheck: false,
+            },
       locator: () => link,
     },
   };
   const browser = createDOMXBrowser(tab);
   await browser.observe({ view: "people", limit: 1 });
   await browser.act({ operation: "nextPeople" });
-  assert.deepEqual(presses, ["PageDown"]);
+  assert.deepEqual(presses, []);
+  assert.equal(scrolls, 1);
   assert.deepEqual(locatorPresses, []);
   await assert.rejects(() => browser.act({ operation: "nextPeople" }));
   count = 2;
   await browser.observe({ view: "people", limit: 1 });
   await assert.rejects(() => browser.act({ operation: "nextPeople" }));
-  assert.deepEqual(presses, ["PageDown"]);
+  assert.deepEqual(presses, []);
+  assert.equal(scrolls, 1);
 });
 
 test("native list badge evidence is explicitly unavailable without browser I/O", async () => {

@@ -1,3 +1,4 @@
+import { scrollPeopleList } from "./browser-dom-people-scroll.js";
 import {
   NativeLikeActivation,
   readLikeControlVisibility,
@@ -368,10 +369,14 @@ export class DOMEditing {
         `main [data-testid="primaryColumn"] a[href=${JSON.stringify("/" + handle)}]`,
       )
       .filter({ visible: true, hasText: new RegExp(`^@${handle}$`, "i") });
-    const unique = await this.#unique(anchor);
-    if (typeof this.#tab.pressKey === "function")
-      await this.#tab.pressKey(null, "PageDown");
-    else await unique.press("PageDown");
+    await this.#unique(anchor);
+    const scrolled = await this.#tab.playwright.evaluate(scrollPeopleList, {
+      page: current.result.page,
+      accountHandle: current.result.accountHandle,
+      handle,
+    });
+    if (!scrolled?.advanced)
+      throw Error(scrolled?.reason ?? "people-dom-scroll-unconfirmed");
     return { completed: true };
   }
   private async handleExpandThreadReplies(command: any) {
