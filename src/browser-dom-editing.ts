@@ -1,3 +1,4 @@
+import { DOMPostPagination } from "./browser-dom-post-pagination.js";
 import { scrollPeopleList } from "./browser-dom-people-scroll.js";
 import {
   NativeLikeActivation,
@@ -142,7 +143,7 @@ export class DOMEditing {
     this.openOwnPostMenu = this.handleOpenOwnPostMenu.bind(this);
     this.submitEditedPost = this.handleSubmitEditedPost.bind(this);
     this.expandPost = this.handleExpandPost.bind(this);
-    this.nextPosts = this.handleNextPosts.bind(this);
+    this.nextPosts = new DOMPostPagination({ session, tab, unique }).nextPosts;
     this.nextPeople = this.handleNextPeople.bind(this);
     this.clearPreparedText = this.handleClearPreparedText.bind(this);
     this.closePreparedReply = this.handleClosePreparedReply.bind(this);
@@ -428,30 +429,6 @@ export class DOMEditing {
     await (await this.#unique(control)).click();
     this.#session.current = null;
     return { completed: true };
-  }
-  private async handleNextPosts(command: any) {
-    const { query, result } = this.#session.current;
-    let loc: any, submittedEditor: any;
-    if (query.view !== "posts" || result.needsStateCheck)
-      throw new Error("翻页须先观察原列表");
-    // A placeholder tail does not invalidate an earlier observed timestamp anchor.
-    const primary = [...(result.posts ?? [])]
-      .reverse()
-      .find((post: any) => post.primary)?.primary;
-    if (!primary) throw new Error("翻页须有已观察原帖链接");
-    const anchor = await this.#unique(
-      this.#tab.playwright
-        .locator(`a[href=${JSON.stringify(primary)}]`)
-        .filter({ has: this.#tab.playwright.locator("time") }),
-    );
-    this.#session.current = null;
-    // A retained timestamp can be far below the viewport. Validate it, then
-    // scroll the page without waiting for that offscreen link to take focus.
-    if (typeof this.#tab.pressKey === "function")
-      await this.#tab.pressKey(null, "PageDown");
-    else await anchor.press("PageDown");
-    return { completed: true };
-    return { completed: false, loc, submittedEditor };
   }
   private async handleClearPreparedText(command: any) {
     const { query, result } = this.#session.current;

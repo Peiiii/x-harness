@@ -18,7 +18,7 @@ export class DOMCapabilities {
         ...missingMethods(this.#tab?.playwright, ["locator"]),
       ];
     if (["likePostAndComments", "readPostComments"].includes(operation))
-      return this.threadLikeCapabilities(base);
+      return this.threadCapabilities(base, operation);
     if (operation === "resetPeople")
       return [
         ...base,
@@ -159,10 +159,10 @@ export class DOMCapabilities {
       base.push(...missingMethods(this.#tab, ["getAXState", "click"]));
     return base;
   }
-  private threadLikeCapabilities(base: string[]) {
-    base.push(
-      ...missingMethods(this.#tab, ["goto", "url", "getAXState", "click"]),
-    );
+  private threadCapabilities(base: string[], operation: string) {
+    base.push(...missingMethods(this.#tab, ["goto", "url"]));
+    if (operation === "likePostAndComments")
+      base.push(...missingMethods(this.#tab, ["getAXState", "click"]));
     base.push(
       ...missingMethods(this.#tab?.playwright, [
         "locator",
@@ -183,11 +183,12 @@ export class DOMCapabilities {
       );
       if (typeof article.getByRole === "function")
         base.push(
-          ...missingMethods(article.getByRole("button"), [
-            "count",
-            "click",
-            "press",
-          ]),
+          ...missingMethods(
+            article.getByRole("button"),
+            operation === "readPostComments"
+              ? ["count", "click"]
+              : ["count", "click", "press"],
+          ),
         );
     }
     return base;
