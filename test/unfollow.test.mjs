@@ -65,7 +65,8 @@ function setup(t, options = {}) {
       requireBlue: true,
     },
   };
-  let clicks = 0,
+  let reads = 0,
+    clicks = 0,
     reloads = 0,
     firstClicks = 0,
     confirms = 0,
@@ -83,10 +84,12 @@ function setup(t, options = {}) {
       }
     },
     playwright: {
-      evaluate: async (fn) =>
+      evaluate: async (fn) => (
+        ++reads,
         fn.name === "readUnfollowConfirmation"
           ? { confirmed: options.confirmed !== false }
-          : { ...view, observedAt: new Date(NOW).toISOString() },
+          : { ...view, observedAt: new Date(NOW).toISOString() }
+      ),
       waitForLoadState: async () => {},
       waitForURL: async () => {},
       getByRole: (role) => ({
@@ -139,7 +142,14 @@ function setup(t, options = {}) {
     proof,
     saveHistory,
     executor,
-    counters: () => ({ clicks, reloads, firstClicks, confirms, intentAtClick }),
+    counters: () => ({
+      reads,
+      clicks,
+      reloads,
+      firstClicks,
+      confirms,
+      intentAtClick,
+    }),
   };
 }
 
@@ -596,3 +606,20 @@ for (const mode of ["same-target", "other-target"]) {
     }
   });
 }
+
+test("verified unfollow entries return their original proof without another read, reload or activation", async (t) => {
+  const f = setup(t);
+  const first = await f.api.unfollowOne(f.args);
+  assert.equal(first.status, "verified");
+  const before = f.counters();
+  const repeated = await f.api.unfollowOne(f.args);
+  const receipt = await f.api.verifyUnfollow({
+    taskId: f.args.taskId,
+    actionId: f.args.actionId,
+  });
+  assert.equal(repeated.evidenceRef, first.evidenceRef);
+  assert.equal(receipt.evidenceRef, first.evidenceRef);
+  assert.equal(receipt.status, "verified");
+  assert.deepEqual(f.counters(), before);
+  assert.ok(before.reads > 0);
+});

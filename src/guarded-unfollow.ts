@@ -167,6 +167,23 @@ export class GuardedUnfollow {
       )
         throw Error("unfollow-action-conflict");
       if (!args && !entry) throw Error("unfollow-original-intent-required");
+      if (entry?.status === "verified") {
+        if (
+          ids.taskId !== state.batchId ||
+          !sameHandle(entry.accountHandle, state.accountHandle) ||
+          entry.executorId !== this.deps.executor?.id
+        )
+          throw Error("unfollow-original-actor-conflict");
+        if (!this.deps.store.evidenceExists(entry.evidenceRef))
+          return this.result(
+            ids,
+            "needsDecision",
+            "unfollow-verified-proof-required",
+            entry,
+          );
+        return this.result(ids, "verified", undefined, entry);
+      }
+
       const caps = this.deps.platform.preflight({ operation: "unfollowOne" });
       if (
         !caps.covered ||
