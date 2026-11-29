@@ -521,10 +521,30 @@ export const readXObservation = (query) => {
             .map((label) => label.match(/^(?:正在关注|取消关注|回关|关注) @([A-Za-z0-9_]{1,15})$/)?.[1])
             .filter(Boolean)),
     ];
+    const listStart = () => {
+        let scroller = cells[0]?.parentElement ?? null;
+        while (scroller &&
+            !(scroller.scrollHeight > scroller.clientHeight &&
+                scroller.clientHeight > 0 &&
+                /^(?:auto|scroll|overlay)$/.test(getComputedStyle(scroller).overflowY)))
+            scroller = scroller.parentElement;
+        scroller ??= document.scrollingElement;
+        const first = cells[0]?.getBoundingClientRect?.();
+        return scroller &&
+            Number.isFinite(scroller.scrollTop) &&
+            first &&
+            Number.isFinite(window.innerHeight)
+            ? scroller.scrollTop <= 3 &&
+                first.top >= 0 &&
+                first.bottom > 0 &&
+                first.top < window.innerHeight
+            : null;
+    };
     return {
         page: location.href,
         people,
         listBound: Boolean(scope),
+        atListStart: listStart(),
         scrollAnchor: anchorHandles.length === 1
             ? { handle: anchorHandles[0], pages: anchorPages }
             : null,

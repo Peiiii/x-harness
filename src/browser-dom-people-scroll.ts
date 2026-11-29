@@ -3,10 +3,12 @@ export function scrollPeopleList({
   page,
   accountHandle,
   handle,
+  reset = false,
 }: {
   page: string;
   accountHandle: string;
   handle: string;
+  reset?: boolean;
 }) {
   const refused = { advanced: false, reason: "people-dom-scroll-unconfirmed" };
   const visible = (e: Element) => e.getClientRects().length > 0;
@@ -67,6 +69,15 @@ export function scrollPeopleList({
   )
     return refused;
   const before = scroller.scrollTop;
+  if (reset) {
+    scroller.scrollTop = 0;
+    return {
+      resetConfirmed: scroller.scrollTop <= 3,
+      viewportProgress: { from: before, to: scroller.scrollTop },
+      reason:
+        scroller.scrollTop <= 3 ? undefined : "people-dom-reset-unconfirmed",
+    };
+  }
   const step = Math.max(
     1,
     Math.floor(Math.min(window.innerHeight, scroller.clientHeight) * 0.8),

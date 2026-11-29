@@ -19,11 +19,7 @@ export class DOMCapabilities {
       ];
     if (["likePostAndComments", "readPostComments"].includes(operation))
       return this.threadCapabilities(base, operation);
-    if (operation === "resetPeople")
-      return [
-        ...base,
-        ...missingMethods(this.#tab, ["getAXState", "pressKey"]),
-      ];
+    if (operation === "resetPeople") return base;
     if (operation === "readPeople") {
       base.push(
         ...missingMethods(this.#tab, ["goto", "url"]),

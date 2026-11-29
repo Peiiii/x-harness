@@ -312,7 +312,11 @@ export class DOMEditing {
     )
       throw new Error("people-page-unconfirmed");
     this.#session.current = null;
-    if (reset) {
+    if (
+      reset &&
+      typeof this.#tab.getAXState === "function" &&
+      typeof this.#tab.pressKey === "function"
+    ) {
       await this.#tab.getAXState({ emit: false });
       await this.#tab.pressKey(null, "Control+Home");
       await this.#tab.getAXState({ emit: false });
@@ -320,6 +324,7 @@ export class DOMEditing {
     }
 
     if (
+      !reset &&
       typeof this.#tab.getAXState === "function" &&
       typeof this.#tab.scroll === "function"
     ) {
@@ -375,7 +380,13 @@ export class DOMEditing {
       page: current.result.page,
       accountHandle: current.result.accountHandle,
       handle,
+      ...(reset ? { reset: true } : {}),
     });
+    if (reset) {
+      if (!scrolled?.resetConfirmed)
+        throw Error(scrolled?.reason ?? "people-dom-reset-unconfirmed");
+      return { completed: true, value: { domReset: true } };
+    }
     if (!scrolled?.advanced)
       throw Error(scrolled?.reason ?? "people-dom-scroll-unconfirmed");
     return {
