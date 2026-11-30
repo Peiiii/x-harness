@@ -1,6 +1,6 @@
 # Exact visible X Article body
 
-Flow: standard. Task type: feature. Risk: L2 read behavior. Design-document: required; plan: not-required. Retrospective: pending.
+Flow: standard. Task type: feature. Risk: L2 read behavior. Design-document: required; plan: not-required. Retrospective: completed.
 
 ## User result and evidence
 
@@ -34,4 +34,8 @@ Design review: passed, no findings. Scope is one canonical-body owner, exact ori
 
 Implementation review: no findings after source/generated diff and synthetic boundary inspection. Thirteen Article cases cover full text, hidden/quoted/preview/wrong-ID and duplicate/missing/empty/mixed containers. Existing canonical mentions/URL reconstruction stays on its original path. No runtime dependency or credentials are added.
 
-Validation: check:local passed (1,672 tests, maintainability, format, source/CLI/contracts types, build, Skill and generated-observation checks). A background root read of the original visible Article returned fresh:true, complete:true, matching public ID/author/time, title and full rich text. This proves text extraction for the observed full reading view; it does not verify embedded images or the author's technical claims. Consumer verified-build adoption and source push remain delivery steps.
+Validation: check:local passed (1,672 tests, maintainability, format, source/CLI/contracts types, build, Skill and generated-observation checks). A background root read of the original visible Article returned fresh:true, complete:true, matching public ID/author/time, title and full rich text. This proves text extraction for the observed full reading view; it does not verify embedded images or the author's technical claims. Consumer verified-build adoption passed through its normal reading factory and the same original root read returned the full body again. Source commit 690ffb4 is on origin/main. No npm or website release is required for this necessary local capability repair under the maintenance cadence.
+
+Delivery: existing root readPost remains the usable entry. No caller migration is needed. A verified local build is installed in the consumer; existing actor, store and original owned background tabs are reused. Existing write bindings are preserved until their next safe boundary. This is a text-read capability result, not a business follow result or a guarantee of access to unavailable/paywalled Articles.
+
+Retrospective decision: no-increment for shared process rules. The existing owner and targeted diagnostics were sufficient; the missing content surface is now covered by synthetic positive and negative regression cases. This capability fact and its limits stay in this design rather than a new global rule. Development result complete; consumer business duty remains open.
