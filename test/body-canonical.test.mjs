@@ -32,7 +32,9 @@ test("body keeps paragraph text and mentions, resolves observed X permalink with
   article.querySelectorAll = (query) =>
     query === "time"
       ? [{ getClientRects: () => [1], closest: () => primary }]
-      : [body];
+      : query === '[data-testid="tweetText"]'
+        ? [body]
+        : [];
   const context = vm.createContext({
     HTMLElement: Element,
     location: { href: "https://x.com/Pei/status/123" },
@@ -89,7 +91,9 @@ test("invisible aria-hidden protocol is not code text, while visible protocol re
   article.querySelectorAll = (query) =>
     query === "time"
       ? [{ getClientRects: () => [1], closest: () => primary }]
-      : [body];
+      : query === '[data-testid="tweetText"]'
+        ? [body]
+        : [];
   const context = vm.createContext({
     HTMLElement: Element,
     location: { href: "https://x.com/owner/status/123" },
