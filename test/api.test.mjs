@@ -44,6 +44,7 @@ test("package root exposes only business factory; binding is inert and diagnosti
   ])
     assert.equal(api[name], undefined);
   for (const name of [
+    "deleteObservedReply",
     "readPost",
     "readPerson",
     "readBookmarks",

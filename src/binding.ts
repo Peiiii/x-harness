@@ -1,3 +1,4 @@
+import { ReplyDeletion } from "./reply-deletion.js";
 import { PostMedia } from "./post-media.js";
 import { existsSync } from "node:fs";
 import { XUsageJournal, currentXUsageTrace } from "./usage.js";
@@ -147,6 +148,10 @@ export function bindXGrowthHarness(options: HarnessOptions): XGrowthHarness {
     originalContentGuard: options.originalContentGuard,
     executor: executor ? { ...executor, tabId: taskTabId! } : undefined,
   });
+  if (tab) {
+    const deletion = new ReplyDeletion(tab);
+    harness.deleteObservedReply = deletion.run.bind(deletion);
+  }
   Object.defineProperty(harness, "usageStatus", {
     value: () => usage.status(),
   });

@@ -877,6 +877,10 @@ export interface ReplyBatchResult {
   interactionEvidenceRef?: EvidenceRef;
 }
 export interface XGrowthHarness extends UnfollowAPI {
+  deleteObservedReply?(
+    target: import("./reply-deletion.js").ReplyDeletionTarget,
+    beforeConfirm?: () => Promise<void>,
+  ): Promise<string>;
   readonly followCallBudgetVersion?: 1;
   usageStatus?(): import("./usage.js").XUsageStatus;
   pinPost?(
