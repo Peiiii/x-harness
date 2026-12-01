@@ -78,10 +78,12 @@ export class PlatformWriting {
     )
       throw new Error("编辑器不为空或回复上下文未绑定");
     if (action.assets?.length)
-      await this.#browser.act({
-        operation: "attachAssets",
-        assets: action.assets,
-      });
+      await stage("composer-attach-media", () =>
+        this.#browser.act({
+          operation: "attachAssets",
+          assets: action.assets,
+        }),
+      );
     await stage("composer-fill", () =>
       this.#browser.act({ operation: "fillComposer", text: action.text }),
     );

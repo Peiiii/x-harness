@@ -605,12 +605,29 @@ export class DOMEditing {
     if ((await editLocator.count()) !== edits.length)
       throw new Error("图片编辑入口已变化");
     await editLocator.nth(imageIndex).click();
-    await this.#tab.playwright
-      .getByRole("tab", {
-        name: /^(编辑图片描述|Edit image description)$/i,
-      })
-      .filter({ visible: true })
-      .waitFor({ state: "visible", timeoutMs: 30000 });
+    try {
+      await this.#tab.playwright
+        .getByRole("tab", {
+          name: /^(编辑图片描述|Edit image description)$/i,
+        })
+        .filter({ visible: true })
+        .waitFor({ state: "visible", timeoutMs: 30000 });
+    } catch (error) {
+      const media = await this.#observe({ view: "media" });
+      const visibility = await this.#tab.playwright
+        .evaluate(() => document.visibilityState)
+        .catch(() => "unknown");
+      throw Error(
+        "Media ALT editor not ready: " +
+          JSON.stringify({
+            missing: media.missing,
+            controls: media.controls?.length,
+            fields: media.fields?.length,
+            visibility,
+          }),
+        { cause: error },
+      );
+    }
     let media = await this.#observe({ view: "media" });
     const tabControl = media.controls.find(
       (c: any) =>
