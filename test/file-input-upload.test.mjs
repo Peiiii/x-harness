@@ -53,3 +53,26 @@ test("unconfirmed composer never opens file input", async () => {
   );
   assert.deepEqual(f.events, []);
 });
+
+test("direct photo selection uses only the observed unique input", async () => {
+  const f = fixture();
+  delete f.tab.playwright.waitForEvent;
+  f.tab.playwright.setImageInputFiles = async (selector, files) => {
+    f.events.push([selector, files]);
+  };
+  await attachImage(f.tab, { path: "/synthetic/post.jpg" });
+  assert.deepEqual(f.events, [
+    ['input[type="file"][accept*="image"]', ["/synthetic/post.jpg"]],
+  ]);
+});
+
+test("direct photo selection refuses an ambiguous input before upload", async () => {
+  const f = fixture(2);
+  delete f.tab.playwright.waitForEvent;
+  f.tab.playwright.setImageInputFiles = async () => f.events.push("upload");
+  await assert.rejects(
+    attachImage(f.tab, { path: "/synthetic/post.jpg" }),
+    /未唯一定位/,
+  );
+  assert.deepEqual(f.events, []);
+});

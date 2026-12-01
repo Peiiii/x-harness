@@ -143,14 +143,17 @@ export class DOMCapabilities {
         );
     }
     if (operation === "openQuoteComposer") return this.quoteCapabilities(base);
-    if (operation === "attachAssets")
+    if (operation === "attachAssets") {
+      const playwright = this.#tab?.playwright;
       base.push(
         ...missingMethods(this.#tab?.playwright, [
-          "waitForEvent",
           "getByLabel",
           "getByPlaceholder",
         ]),
       );
+      if (typeof playwright?.setImageInputFiles !== "function")
+        base.push(...missingMethods(playwright, ["waitForEvent"]));
+    }
     if (this.#nativeSubmit && ["submitPost", "submitReply"].includes(operation))
       base.push(...missingMethods(this.#tab, ["getAXState", "click"]));
     return base;

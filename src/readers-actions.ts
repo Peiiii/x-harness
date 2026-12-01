@@ -1,14 +1,15 @@
 import { readComposer } from "./readers-composer.js";
 import { readPosts } from "./readers-posts.js";
 
-// Upload only through the observed media button and browser file chooser.
+// Attach only in the observed composer through its own media input or chooser.
 export async function attachImage(tab: any, { path }: any = {}): Promise<any> {
   if (!/^\/.*\.(?:png|jpe?g|webp|mp4)$/i.test(path ?? ""))
     throw new Error("需要绝对图片或MP4路径");
   if (
     typeof tab?.playwright?.evaluate !== "function" ||
     typeof tab?.playwright?.getByRole !== "function" ||
-    typeof tab?.playwright?.waitForEvent !== "function"
+    (typeof tab?.playwright?.waitForEvent !== "function" &&
+      typeof tab?.playwright?.setImageInputFiles !== "function")
   )
     throw new Error("harness能力不足：DOM图片选择器");
   const before = await tab.playwright.evaluate(readComposer);
@@ -27,10 +28,22 @@ export async function attachImage(tab: any, { path }: any = {}): Promise<any> {
   });
   if ((await button.count()) !== 1 || typeof button.click !== "function")
     throw new Error("图片按钮未唯一定位");
+  const inputSelector = 'input[type="file"][accept*="image"]';
+  const input = tab.playwright.locator?.(inputSelector);
+  if (
+    !/\.mp4$/i.test(path) &&
+    typeof tab.playwright.setImageInputFiles === "function"
+  ) {
+    if (typeof input?.count !== "function" || (await input.count()) !== 1)
+      throw new Error("图片文件输入未唯一定位");
+    await tab.playwright.setImageInputFiles(inputSelector, [path]);
+    return tab.playwright.evaluate(readComposer);
+  }
+  if (typeof tab.playwright.waitForEvent !== "function")
+    throw new Error("harness能力不足：DOM文件选择器");
   const chooserPromise = tab.playwright.waitForEvent("filechooser", {
     timeoutMs: 10000,
   });
-  const input = tab.playwright.locator?.('input[type="file"][accept*="image"]');
   if (
     typeof input?.count === "function" &&
     typeof input?.click === "function" &&
