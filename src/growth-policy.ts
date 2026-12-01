@@ -166,6 +166,13 @@ export class GrowthPolicy {
       };
     return null;
   }
+  private unresolvedUnfollow(state: any, handle: string): boolean {
+    return (state.unfollows ?? []).some(
+      (entry: any) =>
+        same(entry.handle, handle) &&
+        ["intent", "unknown"].includes(entry.status),
+    );
+  }
   private handleGuardInput(
     state: any,
     action: any,
@@ -225,6 +232,8 @@ export class GrowthPolicy {
     )
       return "quality-review-required";
     if (action.kind === "follow") {
+      if (this.unresolvedUnfollow(state, action.handle))
+        return "follow-target-unfollow-unresolved";
       if (
         !same(action.quality.handle, action.handle) ||
         !followBlueCheckAllowed(action, this.#clock(), this.#evidenceExists) ||

@@ -278,21 +278,27 @@ export const readXObservation = (query) => {
             handle,
             blue: null,
             relationship: "unknown",
+            inboundRelationship: "unknown",
             alerts: ["missing-main"],
             observedAt: new Date().toISOString(),
         };
-    const buttons = Array.from(main.querySelectorAll("button")).filter(visible);
+    const buttons = Array.from(main.querySelectorAll("button")).filter((e) => visible(e) && !e.closest('article,[data-testid="UserCell"],aside'));
     const labels = buttons.map((b) => b.getAttribute("aria-label") || b.innerText);
     const relationship = labels.includes(`正在关注 @${handle}`) ||
-        labels.includes(`取消关注 @${handle}`)
+        labels.includes(`取消关注 @${handle}`) ||
+        labels.includes(`Following @${handle}`) ||
+        labels.includes(`Unfollow @${handle}`)
         ? "following"
-        : labels.includes(`回关 @${handle}`)
+        : labels.includes(`回关 @${handle}`) ||
+            labels.includes(`Follow back @${handle}`)
             ? "follows-you"
-            : labels.includes(`关注 @${handle}`)
+            : labels.includes(`关注 @${handle}`) ||
+                labels.includes(`Follow @${handle}`)
                 ? "not-following"
                 : "unknown";
     const badges = buttons
-        .filter((b) => b.getAttribute("aria-label") === "提供已验证账号的详细信息。")
+        .filter((b) => b.getAttribute("aria-label") === "提供已验证账号的详细信息。" &&
+        !b.closest('article,[data-testid="UserCell"],aside'))
         .map((b) => b.querySelector("svg"))
         .filter(Boolean);
     const blue = badges.length === 1
@@ -328,17 +334,64 @@ export const readXObservation = (query) => {
             url: hrefs.length === 1 ? "https://x.com" + hrefs[0] : null,
         };
     };
+    const profileNames = Array.from(main.querySelectorAll('[data-testid="UserName"]')).filter((e) => visible(e) && !e.closest('article,[data-testid="UserCell"],aside'));
+    const identityConfirmed = profileNames.length === 1 &&
+        Array.from(profileNames[0].querySelectorAll("span")).some((e) => visible(e) &&
+            e.textContent?.trim().toLowerCase() === `@${handle}`.toLowerCase());
+    const indicators = Array.from(main.querySelectorAll('[data-testid="userFollowIndicator"]')).filter((e) => visible(e) && !e.closest('article,[data-testid="UserCell"],aside'));
+    const following = counter(["following"]), followers = counter(["followers", "verified_followers"]);
+    const relationshipButtons = buttons.filter((button) => new RegExp(`^(?:正在关注|取消关注|回关|关注|Following|Unfollow|Follow back|Follow) @${handle}$`, "i").test(button.getAttribute("aria-label") || button.innerText));
+    const headerComplete = () => {
+        if (!identityConfirmed ||
+            relationshipButtons.length !== 1 ||
+            following.value === null ||
+            followers.value === null)
+            return false;
+        const counterLinks = links.filter((a) => new RegExp(`^/${handle}/(?:following|followers|verified_followers)$`, "i").test(a.getAttribute("href") ?? ""));
+        if (counterLinks.length < 2)
+            return false;
+        const nodes = [relationshipButtons[0], ...counterLinks];
+        let header = profileNames[0];
+        while (header &&
+            header !== main &&
+            !nodes.every((node) => header.contains(node)))
+            header = header.parentElement;
+        if (!header ||
+            header === main ||
+            header.matches?.('[data-testid="primaryColumn"]') ||
+            header.querySelector('article,[data-testid="UserCell"],[role="tablist"],[role="feed"]'))
+            return false;
+        return (!header.matches?.('[aria-busy="true"]') &&
+            !Array.from(header.querySelectorAll('[role="progressbar"],[aria-busy="true"]')).some(visible));
+    };
+    const identityReady = identityConfirmed &&
+        relationshipButtons.length === 1 &&
+        relationship !== "unknown" &&
+        !Array.from(document.querySelectorAll('[role="alert"]')).some(visible);
+    const positiveIndicator = indicators.length === 1 &&
+        /^(?:关注了你|Follows you)$/i.test(indicators[0].textContent?.trim() ?? "");
+    const inboundRelationship = !identityReady ||
+        indicators.length > 1 ||
+        (indicators.length === 1 && !positiveIndicator)
+        ? "unknown"
+        : positiveIndicator || relationship === "follows-you"
+            ? "follows-you"
+            : headerComplete()
+                ? "not-following-you"
+                : "unknown";
     return {
         handle,
+        identityConfirmed,
         blue,
         relationship,
+        inboundRelationship,
         relationshipControls: labels
             .filter((label) => label.includes("@" + handle) || /取消关注|订阅/.test(label))
             .slice(0, 5),
         biography: main.querySelector('[data-testid="UserDescription"]')
             ?.innerText ?? null,
-        following: counter(["following"]),
-        followers: counter(["followers", "verified_followers"]),
+        following,
+        followers,
         alerts: Array.from(document.querySelectorAll('[role="alert"]'))
             .filter(visible)
             .map((a) => a.innerText),
@@ -468,10 +521,30 @@ export const readXObservation = (query) => {
             .map((label) => label.match(/^(?:正在关注|取消关注|回关|关注) @([A-Za-z0-9_]{1,15})$/)?.[1])
             .filter(Boolean)),
     ];
+    const listStart = () => {
+        let scroller = cells[0]?.parentElement ?? null;
+        while (scroller &&
+            !(scroller.scrollHeight > scroller.clientHeight &&
+                scroller.clientHeight > 0 &&
+                /^(?:auto|scroll|overlay)$/.test(getComputedStyle(scroller).overflowY)))
+            scroller = scroller.parentElement;
+        scroller ??= document.scrollingElement;
+        const first = cells[0]?.getBoundingClientRect?.();
+        return scroller &&
+            Number.isFinite(scroller.scrollTop) &&
+            first &&
+            Number.isFinite(window.innerHeight)
+            ? scroller.scrollTop <= 3 &&
+                first.top >= 0 &&
+                first.bottom > 0 &&
+                first.top < window.innerHeight
+            : null;
+    };
     return {
         page: location.href,
         people,
         listBound: Boolean(scope),
+        atListStart: listStart(),
         scrollAnchor: anchorHandles.length === 1
             ? { handle: anchorHandles[0], pages: anchorPages }
             : null,
@@ -803,6 +876,27 @@ export const readXObservation = (query) => {
                         ...articles[0].querySelectorAll('[data-testid="tweetText"]'),
                     ].filter((el) => visible(el) && !el.closest?.('[role="link"][tabindex="0"]'))
                     : [];
+                const articleViews = articles.length === 1
+                    ? [
+                        ...articles[0].querySelectorAll('[data-testid="twitterArticleReadView"]'),
+                    ].filter((el) => visible(el) && !el.closest?.('[role="link"][tabindex="0"]'))
+                    : [];
+                const articleBody = (() => {
+                    if (articleViews.length !== 1 || texts.length)
+                        return null;
+                    const views = articleViews;
+                    const titles = [
+                        ...views[0].querySelectorAll('[data-testid="twitter-article-title"]'),
+                    ].filter(visible);
+                    const bodies = [
+                        ...views[0].querySelectorAll('[data-testid="twitterArticleRichTextView"]'),
+                    ].filter(visible);
+                    if (titles.length !== 1 || bodies.length !== 1)
+                        return null;
+                    const title = titles[0].innerText?.trim();
+                    const body = bodies[0].innerText?.trim();
+                    return title && body ? `${title}\n\n${body}` : null;
+                })();
                 let replyToId = null, parentEvidence = null;
                 const childIndex = all.indexOf(articles[0]);
                 if (replyTargetId &&
@@ -842,7 +936,7 @@ export const readXObservation = (query) => {
                 // Exclude observed nested quote-card text; any remaining ambiguity stays unknown.
                 return {
                     id: post.id,
-                    body: texts.length === 1
+                    body: texts.length === 1 && articleViews.length === 0
                         ? (() => {
                             const root = texts[0];
                             // innerText adds layout breaks around inline mentions and URLs.
@@ -865,7 +959,7 @@ export const readXObservation = (query) => {
                             };
                             return root.childNodes ? read(root) : root.innerText;
                         })()
-                        : null,
+                        : articleBody,
                     replyToId,
                     parentEvidence,
                     quoteCards: articles.length === 1

@@ -1,3 +1,5 @@
+import { DOMPostPagination } from "./browser-dom-post-pagination.js";
+import { scrollPeopleList } from "./browser-dom-people-scroll.js";
 import {
   NativeLikeActivation,
   readLikeControlVisibility,
@@ -141,7 +143,7 @@ export class DOMEditing {
     this.openOwnPostMenu = this.handleOpenOwnPostMenu.bind(this);
     this.submitEditedPost = this.handleSubmitEditedPost.bind(this);
     this.expandPost = this.handleExpandPost.bind(this);
-    this.nextPosts = this.handleNextPosts.bind(this);
+    this.nextPosts = new DOMPostPagination({ session, tab, unique }).nextPosts;
     this.nextPeople = this.handleNextPeople.bind(this);
     this.clearPreparedText = this.handleClearPreparedText.bind(this);
     this.closePreparedReply = this.handleClosePreparedReply.bind(this);
@@ -310,7 +312,11 @@ export class DOMEditing {
     )
       throw new Error("people-page-unconfirmed");
     this.#session.current = null;
-    if (reset) {
+    if (
+      reset &&
+      typeof this.#tab.getAXState === "function" &&
+      typeof this.#tab.pressKey === "function"
+    ) {
       await this.#tab.getAXState({ emit: false });
       await this.#tab.pressKey(null, "Control+Home");
       await this.#tab.getAXState({ emit: false });
@@ -318,6 +324,7 @@ export class DOMEditing {
     }
 
     if (
+      !reset &&
       typeof this.#tab.getAXState === "function" &&
       typeof this.#tab.scroll === "function"
     ) {
@@ -363,16 +370,36 @@ export class DOMEditing {
         return { completed: true };
       }
     }
+    const viewportHandle = current.result.scrollAnchor?.handle;
+    const domHandle =
+      !reset &&
+      typeof viewportHandle === "string" &&
+      /^[A-Za-z0-9_]{1,15}$/.test(viewportHandle)
+        ? viewportHandle
+        : handle;
     const anchor = this.#tab.playwright
       .locator(
-        `main [data-testid="primaryColumn"] a[href=${JSON.stringify("/" + handle)}]`,
+        `main [data-testid="primaryColumn"] a[href=${JSON.stringify("/" + domHandle)}]`,
       )
-      .filter({ visible: true, hasText: new RegExp(`^@${handle}$`, "i") });
-    const unique = await this.#unique(anchor);
-    if (typeof this.#tab.pressKey === "function")
-      await this.#tab.pressKey(null, "PageDown");
-    else await unique.press("PageDown");
-    return { completed: true };
+      .filter({ visible: true, hasText: new RegExp(`^@${domHandle}$`, "i") });
+    await this.#unique(anchor);
+    const scrolled = await this.#tab.playwright.evaluate(scrollPeopleList, {
+      page: current.result.page,
+      accountHandle: current.result.accountHandle,
+      handle: domHandle,
+      ...(reset ? { reset: true } : {}),
+    });
+    if (reset) {
+      if (!scrolled?.resetConfirmed)
+        throw Error(scrolled?.reason ?? "people-dom-reset-unconfirmed");
+      return { completed: true, value: { domReset: true } };
+    }
+    if (!scrolled?.advanced)
+      throw Error(scrolled?.reason ?? "people-dom-scroll-unconfirmed");
+    return {
+      completed: true,
+      value: { viewportProgress: scrolled.viewportProgress },
+    };
   }
   private async handleExpandThreadReplies(command: any) {
     const { query, result } = this.#session.current;
@@ -420,30 +447,6 @@ export class DOMEditing {
     await (await this.#unique(control)).click();
     this.#session.current = null;
     return { completed: true };
-  }
-  private async handleNextPosts(command: any) {
-    const { query, result } = this.#session.current;
-    let loc: any, submittedEditor: any;
-    if (query.view !== "posts" || result.needsStateCheck)
-      throw new Error("翻页须先观察原列表");
-    // A placeholder tail does not invalidate an earlier observed timestamp anchor.
-    const primary = [...(result.posts ?? [])]
-      .reverse()
-      .find((post: any) => post.primary)?.primary;
-    if (!primary) throw new Error("翻页须有已观察原帖链接");
-    const anchor = await this.#unique(
-      this.#tab.playwright
-        .locator(`a[href=${JSON.stringify(primary)}]`)
-        .filter({ has: this.#tab.playwright.locator("time") }),
-    );
-    this.#session.current = null;
-    // A retained timestamp can be far below the viewport. Validate it, then
-    // scroll the page without waiting for that offscreen link to take focus.
-    if (typeof this.#tab.pressKey === "function")
-      await this.#tab.pressKey(null, "PageDown");
-    else await anchor.press("PageDown");
-    return { completed: true };
-    return { completed: false, loc, submittedEditor };
   }
   private async handleClearPreparedText(command: any) {
     const { query, result } = this.#session.current;
@@ -949,16 +952,9 @@ export class DOMEditing {
         "textbox",
         result.editors[0].label,
       ).filter({
-        hasText: new RegExp(
-          // Full text and actor are checked by platform.compose before this act.
-          // Use a short observed anchor for the retained-text wait: host locator
-          // bridges can reject a multi-kilobyte hasText regex on long posts.
-          result.editorText
-            .trim()
-            .split(/\r?\n/)[0]
-            .slice(0, 64)
-            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-        ),
+        // Full body and actor are checked before activation. A literal anchor
+        // avoids host RegExp transport changing punctuation or whitespace.
+        hasText: result.editorText.trim().split(/\r?\n/)[0].slice(0, 64),
       });
       await this.#unique(submittedEditor);
     } else {
@@ -970,16 +966,9 @@ export class DOMEditing {
         "textbox",
         result.editors[0].label,
       ).filter({
-        hasText: new RegExp(
-          // Full text and actor are checked by platform.compose before this act.
-          // Use a short observed anchor for the retained-text wait: host locator
-          // bridges can reject a multi-kilobyte hasText regex on long posts.
-          result.editorText
-            .trim()
-            .split(/\r?\n/)[0]
-            .slice(0, 64)
-            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-        ),
+        // Full body and actor are checked before activation. A literal anchor
+        // avoids host RegExp transport changing punctuation or whitespace.
+        hasText: result.editorText.trim().split(/\r?\n/)[0].slice(0, 64),
       });
       await this.#unique(submittedEditor);
     }

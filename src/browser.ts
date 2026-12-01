@@ -103,6 +103,35 @@ export function readXSurface({
                   visible(el) && !el.closest?.('[role="link"][tabindex="0"]'),
               )
             : [];
+        const articleViews =
+          articles.length === 1
+            ? [
+                ...articles[0].querySelectorAll(
+                  '[data-testid="twitterArticleReadView"]',
+                ),
+              ].filter(
+                (el: any) =>
+                  visible(el) && !el.closest?.('[role="link"][tabindex="0"]'),
+              )
+            : [];
+        const articleBody = (() => {
+          if (articleViews.length !== 1 || texts.length) return null;
+          const views = articleViews;
+          const titles = [
+            ...views[0].querySelectorAll<HTMLElement>(
+              '[data-testid="twitter-article-title"]',
+            ),
+          ].filter(visible);
+          const bodies = [
+            ...views[0].querySelectorAll<HTMLElement>(
+              '[data-testid="twitterArticleRichTextView"]',
+            ),
+          ].filter(visible);
+          if (titles.length !== 1 || bodies.length !== 1) return null;
+          const title = titles[0].innerText?.trim();
+          const body = bodies[0].innerText?.trim();
+          return title && body ? `${title}\n\n${body}` : null;
+        })();
         let replyToId: any = null,
           parentEvidence: any = null;
         const childIndex = all.indexOf(articles[0]);
@@ -163,7 +192,7 @@ export function readXSurface({
         return {
           id: post.id,
           body:
-            texts.length === 1
+            texts.length === 1 && articleViews.length === 0
               ? (() => {
                   const root = texts[0] as HTMLElement;
                   // innerText adds layout breaks around inline mentions and URLs.
@@ -189,7 +218,7 @@ export function readXSurface({
                   };
                   return root.childNodes ? read(root) : root.innerText;
                 })()
-              : null,
+              : articleBody,
           replyToId,
           parentEvidence,
           quoteCards:

@@ -47,6 +47,7 @@ export interface RoundStore {
   path: string;
   evidenceExists(path: string): boolean;
   fingerprint(path: string): string;
+  readEvidenceText?(path: string): string;
   processId: number | null;
   ownerAlive(pid: unknown): boolean;
   transaction(
@@ -117,6 +118,12 @@ export class FileRoundStore implements RoundStore {
         this.#referenceRoot ? resolve(this.#referenceRoot, file) : file,
       );
     this.processId = typeof process !== "undefined" ? process.pid : null;
+  }
+  public readEvidenceText(file: string): string {
+    return readFileSync(
+      this.#referenceRoot ? resolve(this.#referenceRoot, file) : resolve(file),
+      "utf8",
+    );
   }
   public fingerprint(file: string) {
     return hash(
@@ -193,6 +200,14 @@ export class FileRoundStore implements RoundStore {
         if (!base)
           throw new HarnessConflict("原台账已变化且缺原始快照：重新读取");
         merged = mergeLedgerValue(readRound(base), current, state);
+      }
+      for (const collection of ["items", "actions"]) {
+        if (
+          Array.isArray(current[collection]) &&
+          !Array.isArray(merged[collection])
+        ) {
+          throw new TypeError(`轮次台账写入缺少原有数组：${collection}`);
+        }
       }
       const next = text.replace(
         block,

@@ -1,3 +1,7 @@
+import {
+  PlatformSourceExpansion,
+  isSourceControlFailure,
+} from "./platform-source-expansion.js";
 import type { PlatformDependencies } from "./platform-dependencies.js";
 import { xURL, source, sameHandle, emptySearch } from "./platform-rules.js";
 
@@ -18,6 +22,7 @@ const recommendationNavigationEvidence = (nav: any) => ({
 });
 
 export class PlatformCollections {
+  #sourceExpansion: PlatformSourceExpansion;
   #ready!: PlatformDependencies["ready"];
   #observed!: PlatformDependencies["observed"];
   #browser!: PlatformDependencies["browser"];
@@ -49,6 +54,11 @@ export class PlatformCollections {
     this.#observed = observed;
     this.#browser = browser;
     this.#choose = choose;
+    this.#sourceExpansion = new PlatformSourceExpansion({
+      browser,
+      observed,
+      ready,
+    });
     this.collectSources = this.handleCollectSources.bind(this);
     this.readCreator = this.handleReadCreator.bind(this);
     this.readBookmarks = (args = {}) =>
@@ -66,9 +76,11 @@ export class PlatformCollections {
     maxPages = 3,
     limit = 1,
     resume = false,
+    checkpoint,
   }: any = {}): Promise<any> {
     this.validateSourceWindow(processedIds, maxPages, limit);
     const excluded = this.sourceExclusions(excludedHandles);
+    if (checkpoint) checkpoint.excludedHandles = [...excluded];
     const seen = new Set(processedIds),
       excludedSourceIds: string[] = [],
       sources: any[] = [],
@@ -116,6 +128,7 @@ export class PlatformCollections {
         missing.push("source-window-not-yet-rendered");
         break;
       }
+      checkpoint?.windows.push(structuredClone(last));
       const ids = (last.posts ?? []).map((p: any) => p.id).join(",");
       if (page && ids === previousIds) {
         missing.push("pagination-did-not-advance");
@@ -131,7 +144,12 @@ export class PlatformCollections {
         let post = candidate;
         if (candidate.needsExpansion) {
           windowNarrowed = true;
-          const expanded = await this.expandSource(candidate, last, offset);
+          const expanded = await this.#sourceExpansion.expand(
+            candidate,
+            last,
+            offset,
+            checkpoint,
+          );
           if (expanded.blocked)
             return {
               ...expanded.observation,
@@ -162,7 +180,7 @@ export class PlatformCollections {
           try {
             advanced = await this.advanceSourceWindow(last, seen);
           } catch (error) {
-            if (!this.isSourceControlFailure(error)) throw error;
+            if (!isSourceControlFailure(error)) throw error;
             missing.push("pagination-control-unconfirmed");
             break;
           }
@@ -194,6 +212,21 @@ export class PlatformCollections {
       }
     }
     this.rememberSourceCursor(last, offset, firstDOMId, sources.length < limit);
+    return this.collectedResult(
+      last,
+      sources,
+      excludedSourceIds,
+      missing,
+      limit,
+    );
+  }
+  private collectedResult(
+    last: any,
+    sources: any[],
+    excludedSourceIds: string[],
+    missing: any[],
+    limit: number,
+  ) {
     return {
       page: last?.page,
       accountHandle: last?.accountHandle,
@@ -247,61 +280,6 @@ export class PlatformCollections {
         handle.replace(/^@/, "").toLowerCase(),
       ),
     );
-  }
-  private isSourceControlFailure(error: unknown) {
-    if (!(error instanceof Error)) return false;
-    return (
-      /^(?:(?:expandPost|nextPosts): )?DOM语义控件不唯一(?: count=\d+)?$/.test(
-        error.message,
-      ) ||
-      /^(?:Error: )?Playwright selector deadline exceeded(?:\n|$)/.test(
-        error.message,
-      )
-    );
-  }
-  private async expandSource(candidate: any, frame: any, offset: number) {
-    const target = await this.#observed({
-      view: "posts",
-      targetId: candidate.id,
-      limit: 1,
-    });
-    if (target.posts?.length !== 1)
-      return { missing: ["expansion-target-unconfirmed"] };
-    try {
-      await this.#browser.act({
-        operation: "expandPost",
-        postId: candidate.id,
-      });
-    } catch (error) {
-      if (!this.isSourceControlFailure(error)) throw error;
-      const fresh = await this.#observed({ view: "posts", offset, limit: 5 });
-      if (
-        !frame.page ||
-        !frame.accountHandle ||
-        fresh.page !== frame.page ||
-        fresh.accountHandle !== frame.accountHandle ||
-        fresh.needsStateCheck ||
-        fresh.alerts?.length
-      )
-        return {
-          blocked: true,
-          observation: fresh,
-          missing: ["source-expansion-page-unconfirmed"],
-        };
-      return { missing: [`expansion-control-unconfirmed:${candidate.id}`] };
-    }
-    const expanded = await this.#ready({
-      view: "posts",
-      targetId: candidate.id,
-      limit: 1,
-    });
-    if (expanded.needsStateCheck || expanded.alerts?.length)
-      return {
-        blocked: true,
-        observation: expanded,
-        missing: ["expanded-source-unconfirmed"],
-      };
-    return { post: expanded.posts?.[0] };
   }
   private validateSourceWindow(
     processedIds: any,
@@ -794,6 +772,7 @@ export class PlatformCollections {
       processedIds,
       excludedHandles,
       resume,
+      checkpoint: { query, windows: [], processedIds, excludedHandles: [] },
     });
     if (
       !value.page ||

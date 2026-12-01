@@ -1,3 +1,4 @@
+import { classifyReadFailure } from "./read-failure-classification.js";
 import { resolveQuotedSource } from "./platform-quote.js";
 import type { PlatformDependencies } from "./platform-dependencies.js";
 import { xURL, sameHandle, handlePattern, source } from "./platform-rules.js";
@@ -195,16 +196,54 @@ export class PlatformTargets {
       throw new Error("people-window-invalid");
     let value = await this.#open(target, {
       view: "people",
-      offset,
+      offset: reset ? 0 : offset,
       limit,
       bulk,
     });
     if (reset) {
       if (value.page !== url.href || value.alerts?.length)
         return { ...value, complete: false };
-      await this.#browser.act({ operation: "nextPeople", reset: true });
-      value = await this.#ready({ view: "people", offset: 0, limit, bulk });
-      if (value.atDocumentStart !== true)
+      const account = value.accountHandle;
+      const original = value;
+      let resetResult;
+      try {
+        resetResult = await this.#browser.act({
+          operation: "nextPeople",
+          reset: true,
+        });
+        value = await this.#ready({ view: "people", offset: 0, limit, bulk });
+      } catch (error) {
+        const { message, ...classification } = classifyReadFailure(
+          error,
+          new Date().toISOString(),
+        );
+        return {
+          ...value,
+          fresh: false,
+          complete: false,
+          needsStateCheck: true,
+          missing: [...(value.missing ?? []), "people-list-reset-unconfirmed"],
+          resetError: message,
+          diagnostic: { operation: "readPeople", ...classification },
+        };
+      }
+      if (!sameHandle(account, value.accountHandle) || value.page !== url.href)
+        return {
+          ...original,
+          fresh: false,
+          complete: false,
+          needsStateCheck: true,
+          resetObservation: value,
+          missing: [
+            !sameHandle(account, value.accountHandle)
+              ? "account-changed-during-read"
+              : "target-page-mismatch",
+          ],
+        };
+      if (
+        (resetResult?.domReset ? value.atListStart : value.atDocumentStart) !==
+        true
+      )
         return {
           ...value,
           complete: false,
@@ -219,8 +258,27 @@ export class PlatformTargets {
         !value.people?.length
       )
         return { ...value, complete: false };
-      await this.#browser.act({ operation: "nextPeople" });
+      const account = value.accountHandle;
+      const advanced = await this.#browser.act({ operation: "nextPeople" });
       value = await this.#ready({ view: "people", offset: 0, limit, bulk });
+      if (!sameHandle(account, value.accountHandle))
+        return {
+          ...value,
+          complete: false,
+          needsStateCheck: true,
+          missing: ["account-changed-during-read"],
+        };
+      const progress = advanced?.viewportProgress;
+      if (
+        Number.isFinite(progress?.from) &&
+        progress.from >= 0 &&
+        Number.isFinite(progress?.to) &&
+        progress.to >= progress.from
+      )
+        value = {
+          ...value,
+          viewportProgress: { from: progress.from, to: progress.to },
+        };
     }
     if (!value.page || xURL(value.page).href !== url.href)
       return {

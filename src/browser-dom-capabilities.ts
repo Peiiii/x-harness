@@ -11,13 +11,15 @@ export class DOMCapabilities {
   }
   public capabilities(operation: any): any {
     const base = missingMethods(this.#tab?.playwright, ["evaluate"]);
-    if (["likePostAndComments", "readPostComments"].includes(operation))
-      return this.threadLikeCapabilities(base);
-    if (operation === "resetPeople")
+    if (operation === "unfollowOne")
       return [
         ...base,
-        ...missingMethods(this.#tab, ["getAXState", "pressKey"]),
+        ...this.capabilities("refreshPerson"),
+        ...missingMethods(this.#tab?.playwright, ["locator"]),
       ];
+    if (["likePostAndComments", "readPostComments"].includes(operation))
+      return this.threadCapabilities(base, operation);
+    if (operation === "resetPeople") return base;
     if (operation === "readPeople") {
       base.push(
         ...missingMethods(this.#tab, ["goto", "url"]),
@@ -153,10 +155,10 @@ export class DOMCapabilities {
       base.push(...missingMethods(this.#tab, ["getAXState", "click"]));
     return base;
   }
-  private threadLikeCapabilities(base: string[]) {
-    base.push(
-      ...missingMethods(this.#tab, ["goto", "url", "getAXState", "click"]),
-    );
+  private threadCapabilities(base: string[], operation: string) {
+    base.push(...missingMethods(this.#tab, ["goto", "url"]));
+    if (operation === "likePostAndComments")
+      base.push(...missingMethods(this.#tab, ["getAXState", "click"]));
     base.push(
       ...missingMethods(this.#tab?.playwright, [
         "locator",
@@ -177,11 +179,12 @@ export class DOMCapabilities {
       );
       if (typeof article.getByRole === "function")
         base.push(
-          ...missingMethods(article.getByRole("button"), [
-            "count",
-            "click",
-            "press",
-          ]),
+          ...missingMethods(
+            article.getByRole("button"),
+            operation === "readPostComments"
+              ? ["count", "click"]
+              : ["count", "click", "press"],
+          ),
         );
     }
     return base;
@@ -215,28 +218,24 @@ export class DOMCapabilities {
     return base;
   }
   private creatorCapabilities(base: string[], operation: string): string[] {
-    base.push(
-      ...missingMethods(this.#tab, [
-        "url",
-        "goto",
-        "reload",
-        "getAXState",
-        "scroll",
-      ]),
-    );
+    base.push(...missingMethods(this.#tab, ["url", "goto", "reload"]));
     base.push(...missingMethods(this.#tab.playwright, ["locator"]));
     if (typeof this.#tab.playwright?.locator === "function") {
       const article = this.#tab.playwright.locator("article");
       base.push(...missingMethods(article, ["first", "getByRole"]));
       if (typeof article.first === "function")
         base.push(...missingMethods(article.first(), ["waitFor"]));
-      if (typeof article.getByRole === "function")
-        base.push(
-          ...missingMethods(
-            article.getByRole("button", { name: "显示更多", exact: true }),
-            ["all"],
-          ),
-        );
+      if (typeof this.#tab.getAXState === "function") {
+        base.push(...missingMethods(this.#tab, ["scroll"]));
+        if (typeof article.getByRole === "function")
+          base.push(
+            ...missingMethods(
+              article.getByRole("button", { name: "显示更多", exact: true }),
+              ["all"],
+            ),
+          );
+      } else
+        base.push(...missingMethods(article, ["filter", "count", "getByText"]));
     }
     return base;
   }

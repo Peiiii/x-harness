@@ -1,3 +1,4 @@
+export type { ReplyDeletionTarget } from "./reply-deletion.js";
 import { ProfilePin, type PinTab } from "./profile-pin.js";
 export type { PinOptions, PinResult } from "./profile-pin.js";
 import { bindXGrowthHarness } from "./binding.js";

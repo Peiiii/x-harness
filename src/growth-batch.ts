@@ -112,6 +112,7 @@ export class FollowBatch {
     return eligibleAt;
   }
   private async canContinueDecision(decision: any) {
+    if (decision.reason === "follow-target-unfollow-unresolved") return true;
     if (decision.reason === "action-or-tab-claimed")
       return /^(same-action-claimed|same-target-already-claimed-or-submitted)$/.test(
         decision.error ?? "",

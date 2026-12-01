@@ -1,3 +1,4 @@
+import { DOMUnfollow } from "./browser-dom-unfollow.js";
 import { BrowserReadDeadline } from "./browser-read-deadline.js";
 import { matchesComposerQuote } from "./platform-quote.js";
 import { createAXHarness } from "./readers-ax-host.js";
@@ -14,6 +15,7 @@ import { compatibleTab } from "./browser-tab-compat.js";
 import type { DOMSession } from "./browser-dom-dependencies.js";
 export { readXNetworkDiagnostics } from "./browser-dom-network.js";
 export class DOMXBrowser {
+  #unfollow: DOMUnfollow;
   #readDeadline: BrowserReadDeadline;
   readonly #tab!: any;
   readonly #readDOM!: any;
@@ -49,6 +51,11 @@ export class DOMXBrowser {
     this.#defaultPostActivation = defaultPostActivation;
     this.#creatorTrace = creatorTrace;
     this.#session = {};
+    this.#unfollow = new DOMUnfollow({
+      tab: this.#tab,
+      session: this.#session,
+      observe: this.handleObserve.bind(this),
+    });
     this.#submitAX = this.#nativeSubmit
       ? createAXHarness({
           getAXState: (options: any) => this.#tab.getAXState(options),
@@ -261,6 +268,8 @@ export class DOMXBrowser {
       )[command.operation](command);
     }
     if (!this.#session.current) throw new Error("DOM语义操作必须先observe");
+    if (command.operation === "unfollow")
+      return (await this.#unfollow.run(command)).value;
     const { query, result } = this.#session.current;
     const handler = Object.hasOwn(this.#editing, command.operation)
       ? (

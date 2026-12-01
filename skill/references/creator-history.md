@@ -10,3 +10,9 @@ const next = await x.readCreatorHistory({ handle, from, resumeEvidenceRef: resul
 ```
 
 The checkpoint is immutable; keep the latest reference. It binds handle, absolute range and visible cursor. A budget exit is partial, not failure or a new scheduling request. Hidden/unavailable posts remain unknown. Keep real observation age when comparing cumulative metrics.
+
+## Bounded current creator timeline
+
+`readCreator({handle,target:3,maxScrolls:1,expand:false,timeline:"posts",mode:"decision"})` also supports a DOM-only background host without AX, native scrolling or locator.all. It uses the existing post/profile readers and guarded viewport movement, without focus/keyboard. Posts require the exact selected profile Posts tab; Replies retain their explicit selected-tab contract. `navigate:false` requires that same live route and selection. Ordinary expansion is tied to a unique observed author/post permalink; a refused expansion is not retried and partial text stays `needsExpansion:true`.
+
+`complete` means the requested bounded target has complete observed text/time, never all history. Target/scroll limits, hidden or unavailable posts, missing dates and partial text remain explicit. Original no-AX navigation/post windows are retained in the root proof; scope loss, alerts, or interruption preserve earlier captured posts and missing reasons. The API does not approve quality or change follow/unfollow state.

@@ -41,8 +41,10 @@ Normal reply and incoming-like pacing defaults to 30 seconds. An original ledger
 
 Bulk list audit: `readFollowbackAudit` saves deduplicated relationship lists and resumable coverage evidence. Followback direction reads unfiltered followers; unmatched profile counts remain incomplete. See [the API reference](skill/references/followback-audit.md). `followBatch` optionally persists bounded random intent gaps, while retaining all original budget, refusal and unknown guards.
 
-Write APIs: `publishPost`, `replyToPost`, `followOne`, `followBatch`, `runGrowthRound`, `likePostAndComments`.
-Recovery: `verifySubmission`, `verifyPublishedPost`, `verifyFollow`.
+Write APIs: `publishPost`, `replyToPost`, `followOne`, `unfollowOne`, `followBatch`, `runGrowthRound`, `likePostAndComments`.
+Recovery: `verifySubmission`, `verifyPublishedPost`, `verifyFollow`, `verifyUnfollow`.
+
+Guarded `unfollowOne` requires the original verified follow ledger/action, explicit authorization, follow actor scope and an explicit age/retention policy. It reads both relationship directions, rejects incomplete or rounded counters, persists a separate unfollow intent and verifies persistence after reload. `verifyUnfollow` recovers only the original action ID. Follow success counts remain unchanged; see [guarded unfollow](skill/references/unfollow.md).
 
 First connection can use the asynchronous `createXGrowthHarness({connection, ledgerPath, proofDirectory})` overload. Supply two documented host callbacks: `connection.check()` is read-only browser discovery (for CUA, `cua.listTabs({browser: selectedBrowserId, emit:false})`); `connection.openTab()` opens your independent HTTPS X tab using `cua.createBrowserTab`. Name the browser session as required by its current documentation. The factory retries only the exact request-header initialization error once during the read-only check, then opens at most one tab. It never retries tab creation, business reads or submissions. A `ready` result contains `harness`, `tab` and a compact `connection` receipt; reuse them. A failure returns its phase, stable reason and local proof reference. Recovered failures retain their original error and timing locally; an HTTP cause hidden by the host remains unknown. This does not patch or bypass the desktop host's policy.
 

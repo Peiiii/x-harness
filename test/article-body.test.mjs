@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readXSurface } from "../dist/diagnostics.js";
+
+function readArticle(options = {}) {
+  const element = (text = "", visible = true, quote = false) => ({
+    innerText: text,
+    getClientRects: () => (visible ? [1] : []),
+    closest: () => (quote ? {} : null),
+    querySelectorAll: () => [],
+  });
+  const title = element(
+    options.emptyTitle ? "" : "Synthetic engineering notes",
+  );
+  const body = element(
+    options.emptyBody ? "" : "First paragraph.\n\nSecond paragraph.\n  code();",
+  );
+  const view = element("", !options.hidden, options.quote);
+  view.querySelectorAll = (q) =>
+    q === '[data-testid="twitter-article-title"]'
+      ? options.missingTitle
+        ? []
+        : options.duplicateTitle
+          ? [title, title]
+          : [title]
+      : q === '[data-testid="twitterArticleRichTextView"]'
+        ? options.missingBody
+          ? []
+          : options.duplicateBody
+            ? [body, body]
+            : [body]
+        : [];
+  const primary = {
+    getAttribute: () =>
+      options.wrongId ? "/writer/status/999" : "/writer/status/123",
+  };
+  const article = element();
+  article.querySelectorAll = (q) =>
+    q === "time"
+      ? [{ getClientRects: () => [1], closest: () => primary }]
+      : q === '[data-testid="tweetText"]'
+        ? options.mixed
+          ? [element("Preview")]
+          : []
+        : q === '[data-testid="twitterArticleReadView"]'
+          ? options.preview
+            ? []
+            : options.duplicateView
+              ? [view, view]
+              : [view]
+          : [];
+  const context = vm.createContext({
+    location: { href: "https://x.com/writer/status/123" },
+    document: { querySelectorAll: (q) => (q === "article" ? [article] : []) },
+  });
+  context.input = {
+    view: "posts",
+    posts: [{ id: "123", primary: "/writer/status/123" }],
+  };
+  vm.runInContext(`var read = ${readXSurface.toString()}`, context);
+  return vm.runInContext("read(input)", context).bodies[0].body;
+}
+
+test("exact full Article includes title and visible paragraphs/code formatting", () => {
+  assert.equal(
+    readArticle(),
+    "Synthetic engineering notes\n\nFirst paragraph.\n\nSecond paragraph.\n  code();",
+  );
+});
+
+for (const boundary of [
+  "hidden",
+  "quote",
+  "preview",
+  "wrongId",
+  "duplicateView",
+  "duplicateTitle",
+  "duplicateBody",
+  "missingTitle",
+  "missingBody",
+  "emptyTitle",
+  "emptyBody",
+  "mixed",
+]) {
+  test(`Article ${boundary} stays unconfirmed`, () =>
+    assert.equal(readArticle({ [boundary]: true }), null));
+}

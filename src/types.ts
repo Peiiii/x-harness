@@ -1,3 +1,7 @@
+import type { UnfollowAPI } from "./unfollow-types.js";
+import type { PersonEvidence } from "./person-types.js";
+export type { CounterEvidence, PersonEvidence } from "./person-types.js";
+export type * from "./unfollow-types.js";
 import type { ObservedReadHttp } from "./read-failure-types.js";
 export type { ObservedReadHttp } from "./read-failure-types.js";
 /** Public business contract. Raw browser observations never cross this interface. */
@@ -47,6 +51,7 @@ export interface AuthorIdentityEvidence {
   missing: string[];
 }
 export interface PostEvidence {
+  evidenceRef?: EvidenceRef;
   id: string | null;
   author?: string | null;
   authorIdentity?: AuthorIdentityEvidence;
@@ -79,22 +84,6 @@ export interface PostEvidence {
   needsExpansion?: boolean;
   missing?: string[];
 }
-export interface CounterEvidence {
-  value?: number | null;
-  raw?: string | null;
-  text?: string | string[] | null;
-  precision?: string;
-  url?: string | null;
-}
-export interface PersonEvidence {
-  handle: string;
-  url?: string;
-  blue?: boolean | null;
-  relationship?: string;
-  biography?: string | null;
-  following?: CounterEvidence | null;
-  followers?: CounterEvidence | null;
-}
 export interface FeedbackEvidence {
   id: string;
   metrics?: (string | { label?: string; value?: string | number })[];
@@ -119,6 +108,7 @@ export interface SourceOriginEvidence {
   selectedTab: "为你推荐" | "For you";
 }
 export interface ReadResult {
+  sourceWindowEvidenceRefs?: EvidenceRef[];
   excludedSourceIds?: string[];
   status: "observed" | "needsDecision" | "needsCapability";
   fresh?: boolean;
@@ -134,6 +124,8 @@ export interface ReadResult {
   people?: PersonEvidence[];
   offset?: number;
   renderedPeople?: number;
+  /** Observed movement from this read's original guarded advance, never an attempted-scroll claim. */
+  viewportProgress?: { from: number; to: number };
   moreInDOM?: boolean;
   folders?: string[];
   folder?: string;
@@ -203,7 +195,7 @@ export interface PeopleOptions {
   limit?: number;
   /** Existing bulk window: explicit true allows a limit up to 1000. */
   bulk?: boolean;
-  /** Reset an observed list to its confirmed start before collecting. */
+  /** Reset an observed list to its freshly confirmed start; bounded window only. */
   reset?: boolean;
   advance?: boolean;
   mode?: ReadMode;
@@ -771,9 +763,9 @@ export type HarnessOptions = (
   /** Optional caller-verified artifact identity, recorded locally; never a write permit. */
   runtimeIdentity?: { sourceCommit: string; artifactSha256?: string };
   originalContentGuard?: OriginalContentGuard;
-  /** Default activation for original posts; an explicit action value takes precedence. */
   originalPostActivation?: "click" | "keyboard";
-  /** Optional lazy, already-authorized native snapshot port. Never focuses or navigates. */
+  /** Separate owned tab for original publication baseline and receipt reads. */
+  publicationReadTab?: () => Promise<CuaTab>;
   nativeReadFallback?: {
     getApp(): Promise<CuaApp>;
     slowThresholdMs?: number;
@@ -884,7 +876,11 @@ export interface ReplyBatchResult {
   pendingReplyActionIds?: string[];
   interactionEvidenceRef?: EvidenceRef;
 }
-export interface XGrowthHarness {
+export interface XGrowthHarness extends UnfollowAPI {
+  deleteObservedReply?(
+    target: import("./reply-deletion.js").ReplyDeletionTarget,
+    beforeConfirm?: () => Promise<void>,
+  ): Promise<string>;
   readonly followCallBudgetVersion?: 1;
   usageStatus?(): import("./usage.js").XUsageStatus;
   pinPost?(

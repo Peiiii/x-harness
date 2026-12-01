@@ -17,8 +17,9 @@ test("long post keeps full review but uses a bounded retained-editor anchor befo
           ? { count: async () => 1, press: async () => calls.push("submit") }
           : {
               filter: ({ hasText }) => {
-                assert(hasText.source.length <= 128);
-                assert(hasText.test(body));
+                assert.equal(typeof hasText, "string");
+                assert(hasText.length <= 64);
+                assert(body.includes(hasText));
                 return {
                   count: async () => 1,
                   waitFor: async () => calls.push("clear"),
