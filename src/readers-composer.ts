@@ -161,9 +161,25 @@ export function readMediaEditor(): any {
     return { needsStateCheck: true, missing: ["media-route-not-found"] };
   const visible = (el: any) =>
     el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"]');
-  const controls = Array.from<any>(
-    document.querySelectorAll<HTMLElement>('button,[role="tab"]'),
-  )
+  const dialogs = Array.from<any>(
+    document.querySelectorAll('[role="dialog"]'),
+  ).filter(visible);
+  const leaves = dialogs.filter(
+    (dialog) =>
+      !dialogs.some((other) => other !== dialog && dialog.contains(other)),
+  );
+  const mains = Array.from<any>(document.querySelectorAll("main")).filter(
+    visible,
+  );
+  const root =
+    leaves.length === 1
+      ? leaves[0]
+      : !leaves.length && mains.length === 1
+        ? mains[0]
+        : null;
+  if (!root)
+    return { needsStateCheck: true, missing: ["media-scope-not-unique"] };
+  const controls = Array.from<any>(root.querySelectorAll('button,[role="tab"]'))
     .filter(visible)
     .map((el: any) => ({
       role: el.getAttribute("role") || "button",
@@ -171,7 +187,7 @@ export function readMediaEditor(): any {
       disabled: el.disabled === true,
     }));
   const fields = Array.from<any>(
-    document.querySelectorAll<HTMLElement>('textarea,input,[role="textbox"]'),
+    root.querySelectorAll('textarea,input,[role="textbox"]'),
   )
     .filter(visible)
     .map((el: any) => ({
@@ -180,10 +196,17 @@ export function readMediaEditor(): any {
       value: el.value ?? el.innerText,
     }));
   const ready =
-    controls.some((c: any) => c.role === "button" && c.label === "保存") &&
-    controls.some((c: any) => c.role === "tab" && c.label === "编辑图片描述");
+    controls.some(
+      (c: any) => c.role === "button" && /^(保存|Save)$/i.test(c.label),
+    ) &&
+    controls.some(
+      (c: any) =>
+        c.role === "tab" &&
+        /^(编辑图片描述|Edit image description)$/i.test(c.label),
+    );
   return {
     page: location.href,
+    composerScope: leaves.length ? "dialog" : "main",
     controls: controls.slice(0, 20),
     fields: fields.slice(0, 5),
     needsStateCheck: !ready || controls.length > 20 || fields.length > 5,

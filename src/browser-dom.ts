@@ -130,8 +130,9 @@ export class DOMXBrowser {
         hostFinishedAtMs,
       };
     const raw = result;
-    this.#session.composerScope =
-      query.view === "composer" ? raw.composerScope : undefined;
+    this.#session.composerScope = ["composer", "media"].includes(query.view)
+      ? raw.composerScope
+      : undefined;
     // Exact informational messages are retained; any added refusal text stays
     // an alert. A send toast alone never proves publication.
     const informational = (text: string) =>

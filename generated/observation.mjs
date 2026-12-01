@@ -621,24 +621,36 @@ export const readXObservation = (query) => {
     if (location.pathname !== "/compose/post/media")
         return { needsStateCheck: true, missing: ["media-route-not-found"] };
     const visible = (el) => el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"]');
-    const controls = Array.from(document.querySelectorAll('button,[role="tab"]'))
+    const dialogs = Array.from(document.querySelectorAll('[role="dialog"]')).filter(visible);
+    const leaves = dialogs.filter((dialog) => !dialogs.some((other) => other !== dialog && dialog.contains(other)));
+    const mains = Array.from(document.querySelectorAll("main")).filter(visible);
+    const root = leaves.length === 1
+        ? leaves[0]
+        : !leaves.length && mains.length === 1
+            ? mains[0]
+            : null;
+    if (!root)
+        return { needsStateCheck: true, missing: ["media-scope-not-unique"] };
+    const controls = Array.from(root.querySelectorAll('button,[role="tab"]'))
         .filter(visible)
         .map((el) => ({
         role: el.getAttribute("role") || "button",
         label: el.getAttribute("aria-label") || el.innerText,
         disabled: el.disabled === true,
     }));
-    const fields = Array.from(document.querySelectorAll('textarea,input,[role="textbox"]'))
+    const fields = Array.from(root.querySelectorAll('textarea,input,[role="textbox"]'))
         .filter(visible)
         .map((el) => ({
         label: el.getAttribute("aria-label"),
         placeholder: el.getAttribute("placeholder"),
         value: el.value ?? el.innerText,
     }));
-    const ready = controls.some((c) => c.role === "button" && c.label === "保存") &&
-        controls.some((c) => c.role === "tab" && c.label === "编辑图片描述");
+    const ready = controls.some((c) => c.role === "button" && /^(保存|Save)$/i.test(c.label)) &&
+        controls.some((c) => c.role === "tab" &&
+            /^(编辑图片描述|Edit image description)$/i.test(c.label));
     return {
         page: location.href,
+        composerScope: leaves.length ? "dialog" : "main",
         controls: controls.slice(0, 20),
         fields: fields.slice(0, 5),
         needsStateCheck: !ready || controls.length > 20 || fields.length > 5,

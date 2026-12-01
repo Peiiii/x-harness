@@ -28,6 +28,7 @@ function setup({ uploadDelay = 0, afterSave = [] } = {}) {
   });
   const locator = (role, name) => ({
     count: async () => 1,
+    filter: () => locator(role, name),
     nth: () => locator(role, name),
     waitFor: async ({ timeoutMs }) => {
       if (stage === "composer" && timeoutMs < uploadDelay)

@@ -30,6 +30,7 @@ test("two images retain order, separate ALT values, and never submit", async () 
     fields: [{ label: "描述", value }],
   });
   const locator = (role, name) => ({
+    filter: () => locator(role, name),
     count: async () =>
       role === "button" && String(name).includes("编辑") ? uploaded : 1,
     nth: (index) => ({

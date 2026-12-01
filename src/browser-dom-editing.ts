@@ -595,9 +595,10 @@ export class DOMEditing {
     const imageIndex = command.imageIndex ?? 0;
     if (edits.length !== imageIndex + 1)
       throw new Error("图片编辑入口数量与上传顺序不匹配");
-    const editLocator = this.#tab.playwright.getByRole("button", {
-      name: /^(?:编辑|Edit)(?:图片|照片|媒体| image| photo| media)?(?: \d+)?$/i,
-    });
+    const editLocator = this.#locator(
+      "button",
+      /^(?:编辑|Edit)(?:图片|照片|媒体| image| photo| media)?(?: \d+)?$/i,
+    ).filter({ visible: true });
     if ((await editLocator.count()) !== edits.length)
       throw new Error("图片编辑入口已变化");
     await editLocator.nth(imageIndex).click();
@@ -605,6 +606,7 @@ export class DOMEditing {
       .getByRole("tab", {
         name: /^(编辑图片描述|Edit image description)$/i,
       })
+      .filter({ visible: true })
       .waitFor({ state: "visible", timeoutMs: 5000 });
     let media = await this.#observe({ view: "media" });
     const tabControl = media.controls.find(
@@ -617,14 +619,8 @@ export class DOMEditing {
     media = await this.#observe({ view: "media" });
     if (media.needsStateCheck || media.fields.length !== 1)
       throw new Error("ALT输入未唯一观察");
-    const field = media.fields[0];
-    const input = field.label
-      ? this.#tab.playwright.getByLabel(field.label, { exact: true })
-      : field.placeholder
-        ? this.#tab.playwright.getByPlaceholder(field.placeholder, {
-            exact: true,
-          })
-        : this.#locator("textbox");
+    // The observation already proved one visible field inside the active media scope.
+    const input = this.#locator("textbox").filter({ visible: true });
     await (await this.#unique(input)).fill(asset.alt);
     media = await this.#observe({ view: "media" });
     if (media.fields[0]?.value !== asset.alt) throw new Error("ALT全文不匹配");
