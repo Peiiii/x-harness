@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DOMEditing } from "../dist/browser-dom-editing.js";
 
-function setup({ uploadDelay = 0, afterSave = [] } = {}) {
+function setup({ uploadDelay = 0, mediaDelay = 0, afterSave = [] } = {}) {
   let uploaded = 0,
     stage = "composer",
     value = "",
@@ -33,6 +33,8 @@ function setup({ uploadDelay = 0, afterSave = [] } = {}) {
     waitFor: async ({ timeoutMs }) => {
       if (stage === "composer" && timeoutMs < uploadDelay)
         throw Error("media still uploading");
+      if (stage === "media" && timeoutMs < mediaDelay)
+        throw Error("media editor still loading");
     },
     fill: async (text) => {
       value = text;
@@ -120,5 +122,12 @@ test("visible alerts do not trigger the composer continuation", async () => {
     x.editor.attachAssets({ assets: [asset] }),
     /上传图片未回到编辑器/,
   );
+  assert.deepEqual(x.counts(), { uploaded: 1, saves: 1 });
+});
+
+test("media editor lazy loading waits beyond five seconds before ALT selection", async () => {
+  const x = setup({ mediaDelay: 14000 });
+  const r = await x.editor.attachAssets({ assets: [asset] });
+  assert.equal(r.completed, true);
   assert.deepEqual(x.counts(), { uploaded: 1, saves: 1 });
 });

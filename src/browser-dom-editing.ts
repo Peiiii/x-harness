@@ -610,7 +610,7 @@ export class DOMEditing {
         name: /^(编辑图片描述|Edit image description)$/i,
       })
       .filter({ visible: true })
-      .waitFor({ state: "visible", timeoutMs: 5000 });
+      .waitFor({ state: "visible", timeoutMs: 30000 });
     let media = await this.#observe({ view: "media" });
     const tabControl = media.controls.find(
       (c: any) =>
