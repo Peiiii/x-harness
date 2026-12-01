@@ -696,22 +696,18 @@ export const readXObservation = (query) => {
     const visible = (el) => el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"]');
     const dialogs = Array.from(document.querySelectorAll('[role="dialog"]')).filter(visible);
     const leaves = dialogs.filter((dialog) => !dialogs.some((other) => other !== dialog && dialog.contains(other)));
-    const mains = Array.from(document.querySelectorAll("main")).filter(visible);
-    const root = leaves.length === 1
-        ? leaves[0]
-        : !leaves.length && mains.length === 1
-            ? mains[0]
-            : null;
-    if (!root)
+    if (!leaves.length)
+        leaves.push(...Array.from(document.querySelectorAll("main")).filter(visible));
+    if (leaves.length !== 1)
         return { needsStateCheck: true, missing: ["media-scope-not-unique"] };
-    const controls = Array.from(root.querySelectorAll('button,[role="tab"]'))
+    const controls = Array.from(leaves[0].querySelectorAll('button,[role="tab"]'))
         .filter(visible)
         .map((el) => ({
         role: el.getAttribute("role") || "button",
         label: el.getAttribute("aria-label") || el.innerText,
         disabled: el.disabled === true,
     }));
-    const fields = Array.from(root.querySelectorAll('textarea,input,[role="textbox"]'))
+    const fields = Array.from(leaves[0].querySelectorAll('textarea,input,[role="textbox"]'))
         .filter(visible)
         .map((el) => ({
         label: el.getAttribute("aria-label"),
@@ -719,11 +715,11 @@ export const readXObservation = (query) => {
         value: el.value ?? el.innerText,
     }));
     const ready = controls.some((c) => c.role === "button" && /^(保存|Save)$/i.test(c.label)) &&
-        controls.some((c) => c.role === "tab" &&
-            /^(编辑图片描述|Edit image description)$/i.test(c.label));
+        controls.some(({ role, label }) => role === "tab" &&
+            /^(编辑图片描述|Edit image description)$/i.test(label));
     return {
         page: location.href,
-        composerScope: leaves.length ? "dialog" : "main",
+        composerScope: dialogs.length ? "dialog" : "main",
         controls: controls.slice(0, 20),
         fields: fields.slice(0, 5),
         needsStateCheck: !ready || controls.length > 20 || fields.length > 5,
