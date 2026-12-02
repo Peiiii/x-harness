@@ -27,7 +27,15 @@ export const samePublishedText = (a: any, b: any) => {
     typeof value === "string"
       ? value
           .replace(/(https?:\/\/[^\s…]+)…(?=\s|$)/g, "$1")
-          .replace(/(https?:\/\/[A-Za-z0-9.-]+(?::\d+)?)\/(?=[\s`]|$)/g, "$1")
+          .replace(
+            /(^|[^A-Za-z0-9_@./:-])((?:https?:\/\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,63}(?::\d+)?)(?=\/|[^A-Za-z0-9_.-]|$)/g,
+            (_match, prefix, host) =>
+              prefix + (host.includes("://") ? host : "https://" + host),
+          )
+          .replace(
+            /(https?:\/\/[A-Za-z0-9.-]+(?::\d+)?)\/(?=[\s`）)\]}，。！？；："'、?]|$)/g,
+            "$1",
+          )
       : value;
   return sameText(rendered(a), rendered(b));
 };
