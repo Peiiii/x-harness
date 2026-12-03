@@ -17,6 +17,9 @@ export const sameHandle = (a: any, b: any) =>
   typeof a === "string" &&
   typeof b === "string" &&
   a.toLowerCase() === b.toLowerCase();
+// Inline handle anchors add layout line breaks on a detail page but not in its quote.
+export const replyContextText = (value: string) =>
+  value.replace(/\n(@[A-Za-z0-9_]{1,15})\n/g, "$1");
 export const sameText = (a: any, b: any) =>
   typeof a === "string" &&
   typeof b === "string" &&

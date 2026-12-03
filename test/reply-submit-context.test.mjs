@@ -130,6 +130,7 @@ async function submitThroughDOM({
   inline = false,
   mutate = () => {},
   beforeSubmit,
+  sourceBody = "Source question",
 } = {}) {
   const { createPlatformWriting } = await import("../dist/platform-writing.js");
   let opened = false,
@@ -180,7 +181,7 @@ async function submitThroughDOM({
                 {
                   id: "123",
                   primary: "/Peer/status/123",
-                  body: "Source question",
+                  body: sourceBody,
                   author: "Peer",
                   buttons: [{ label: "1 回复。回复" }],
                 },
@@ -273,5 +274,36 @@ test("inline reply rechecks a changed explicit parent after authorization", asyn
     },
   });
   assert.match(result.error?.message, /reply-submit-context-unconfirmed/);
+  assert.equal(result.submits, 0);
+});
+
+test("inline handle layout breaks in the original body bind to the same exact quoted content", async () => {
+  const body =
+    "A reproducible experiment with \n@SyntheticTool\n. Keep the exact technical claim and punctuation.";
+  const quoted = body.replace(/\n(@[A-Za-z0-9_]{1,15})\n/g, "$1");
+  const result = await submitThroughDOM({
+    sourceBody: body,
+    mutate: (raw) => {
+      raw.replyContexts = [quoted + "\n回复 @Peer"];
+      raw.replyQuotes = [quoted];
+    },
+  });
+  assert.equal(result.error, undefined, result.error?.message);
+  assert.equal(result.submits, 1);
+});
+
+test("normalizing inline handle layout cannot hide changes in words or punctuation", async () => {
+  const result = await submitThroughDOM({
+    sourceBody: "A claim about \n@SyntheticTool\n. Final exact sentence.",
+    mutate: (raw) => {
+      raw.replyContexts = [
+        "A different claim about @SyntheticTool. Final exact sentence.\n回复 @Peer",
+      ];
+      raw.replyQuotes = [
+        "A different claim about @SyntheticTool. Final exact sentence.",
+      ];
+    },
+  });
+  assert.ok(result.error);
   assert.equal(result.submits, 0);
 });

@@ -1,5 +1,10 @@
 import { SubmissionNetworkCapture } from "./submission-network-capture.js";
-import { xURL, sameHandle, sameText } from "./platform-rules.js";
+import {
+  xURL,
+  sameHandle,
+  sameText,
+  replyContextText,
+} from "./platform-rules.js";
 
 import { valueOf } from "./browser-common.js";
 import type { DOMDependencies } from "./browser-dom-dependencies.js";
@@ -194,7 +199,8 @@ export class DOMSubmission {
       composer.replyContexts[0].includes(`回复 @${binding.author}`) &&
       /显示更多|Show more/.test(composer.replyContexts[0]) &&
       prefix?.length >= 30 &&
-      binding.body?.startsWith(prefix)
+      binding.body &&
+      replyContextText(binding.body).startsWith(replyContextText(prefix))
     ) {
       // Expand the observed quote; the unchanged full-context binding gate must still pass.
       const dialog = await this.#unique(
