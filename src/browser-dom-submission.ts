@@ -179,6 +179,12 @@ export class DOMSubmission {
     }
     const quote =
       composer.replyQuotes?.length === 1 ? composer.replyQuotes[0] : null;
+    // X can append its media permalink to an otherwise truncated text prefix.
+    // This only permits expansion; the original full-context submit gate remains.
+    const prefix = quote?.replace(
+      /\s+https?:\/\/\s*pic\.x\.com\/[A-Za-z0-9]+\s*$/,
+      "",
+    );
     if (
       !composer.replyToId &&
       !composer.needsStateCheck &&
@@ -187,8 +193,8 @@ export class DOMSubmission {
       composer.replyContexts?.length === 1 &&
       composer.replyContexts[0].includes(`回复 @${binding.author}`) &&
       /显示更多|Show more/.test(composer.replyContexts[0]) &&
-      quote?.length >= 30 &&
-      binding.body?.startsWith(quote)
+      prefix?.length >= 30 &&
+      binding.body?.startsWith(prefix)
     ) {
       // Expand the observed quote; the unchanged full-context binding gate must still pass.
       const dialog = await this.#unique(
