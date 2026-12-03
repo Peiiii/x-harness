@@ -1,4 +1,3 @@
-import { replyContextText } from "./platform-rules.js";
 import { DOMUnfollow } from "./browser-dom-unfollow.js";
 import { BrowserReadDeadline } from "./browser-read-deadline.js";
 import { matchesComposerQuote } from "./platform-quote.js";
@@ -189,13 +188,11 @@ export class DOMXBrowser {
         this.#session.replyBinding?.body &&
         this.#session.replyBinding?.author &&
         result.replyContexts?.length === 1 &&
-        (replyContextText(result.replyContexts[0]).includes(
-          replyContextText(this.#session.replyBinding.body),
-        ) ||
+        (result.replyContexts[0].includes(this.#session.replyBinding.body) ||
           (result.replyQuotes?.length === 1 &&
             result.replyQuotes[0].length >= 80 &&
-            replyContextText(this.#session.replyBinding.body).startsWith(
-              replyContextText(result.replyQuotes[0]),
+            this.#session.replyBinding.body.startsWith(
+              result.replyQuotes[0],
             ))) &&
         new RegExp(`回复 @${binding.author}(?:$|[\\s,，、])`, "i").test(
           result.replyContexts[0],

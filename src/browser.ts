@@ -15,6 +15,26 @@ export function readXSurface({
   replyTargetId,
 }: any = {}): any {
   const visible = (el: any) => el.getClientRects().length > 0;
+  // Use the same observed text nodes for detail bodies and composer quotes.
+  // Layout innerText differs around inline mentions, hidden protocols and links.
+  const readText = (root: any): string => {
+    const read = (node: Node): string => {
+      if (node.nodeType === 3) return node.textContent ?? "";
+      if (
+        node.nodeType === 1 &&
+        (node as Element).getAttribute("aria-hidden") === "true" &&
+        getComputedStyle(node as Element).opacity === "0"
+      )
+        return "";
+      if (node.nodeType === 1 && (node as Element).tagName === "A") {
+        const href = (node as Element).getAttribute("href") ?? "";
+        if (/^\/\w{1,15}\/status\/\d+$/.test(href))
+          return `https://x.com${href}`;
+      }
+      return [...node.childNodes].map(read).join("");
+    };
+    return root.childNodes ? read(root) : root.innerText;
+  };
   const profile = [...document.querySelectorAll<HTMLElement>("a[href]")].filter(
     (el: any) =>
       visible(el) &&
@@ -64,7 +84,7 @@ export function readXSurface({
         dialogs.flatMap((el: any) =>
           [...el.querySelectorAll('[data-testid="tweetText"]')]
             .filter(visible)
-            .map((text: any) => text.innerText),
+            .map((text: any) => readText(text)),
         ),
       ),
     ];
@@ -193,31 +213,7 @@ export function readXSurface({
           id: post.id,
           body:
             texts.length === 1 && articleViews.length === 0
-              ? (() => {
-                  const root = texts[0] as HTMLElement;
-                  // innerText adds layout breaks around inline mentions and URLs.
-                  // Reconstruct only observed X permalinks; preserve all other text.
-                  const read = (node: Node): string => {
-                    if (node.nodeType === 3) return node.textContent ?? "";
-                    if (
-                      node.nodeType === 1 &&
-                      (node as Element).getAttribute("aria-hidden") ===
-                        "true" &&
-                      getComputedStyle(node as Element).opacity === "0"
-                    )
-                      return "";
-                    if (
-                      node.nodeType === 1 &&
-                      (node as Element).tagName === "A"
-                    ) {
-                      const href = (node as Element).getAttribute("href") ?? "";
-                      if (/^\/\w{1,15}\/status\/\d+$/.test(href))
-                        return `https://x.com${href}`;
-                    }
-                    return [...node.childNodes].map(read).join("");
-                  };
-                  return root.childNodes ? read(root) : root.innerText;
-                })()
+              ? readText(texts[0])
               : articleBody,
           replyToId,
           parentEvidence,

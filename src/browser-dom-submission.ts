@@ -1,10 +1,5 @@
 import { SubmissionNetworkCapture } from "./submission-network-capture.js";
-import {
-  xURL,
-  sameHandle,
-  sameText,
-  replyContextText,
-} from "./platform-rules.js";
+import { xURL, sameHandle, sameText } from "./platform-rules.js";
 
 import { valueOf } from "./browser-common.js";
 import type { DOMDependencies } from "./browser-dom-dependencies.js";
@@ -187,7 +182,7 @@ export class DOMSubmission {
     // X can append its media permalink to an otherwise truncated text prefix.
     // This only permits expansion; the original full-context submit gate remains.
     const prefix = quote?.replace(
-      /\s+https?:\/\/\s*pic\.x\.com\/[A-Za-z0-9]+\s*$/,
+      /\s+(?:https?:\/\/\s*)?pic\.x\.com\/[A-Za-z0-9]+\s*$/,
       "",
     );
     if (
@@ -199,8 +194,7 @@ export class DOMSubmission {
       composer.replyContexts[0].includes(`回复 @${binding.author}`) &&
       /显示更多|Show more/.test(composer.replyContexts[0]) &&
       prefix?.length >= 30 &&
-      binding.body &&
-      replyContextText(binding.body).startsWith(replyContextText(prefix))
+      binding.body?.startsWith(prefix)
     ) {
       // Expand the observed quote; the unchanged full-context binding gate must still pass.
       const dialog = await this.#unique(

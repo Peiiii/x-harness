@@ -35,7 +35,9 @@ function fixture({
           (media
             ? foreignMedia
               ? "\nhttps://example.com/not-media"
-              : "\nhttps://\npic.x.com/Synthetic123"
+              : media === "bare"
+                ? "\npic.x.com/Synthetic123"
+                : "\nhttps://\npic.x.com/Synthetic123"
             : ""),
     ],
   });
@@ -94,14 +96,16 @@ function fixture({
 }
 
 test("a rendered media URL on a collapsed reply quote must not prevent read-only expansion and exact rebinding", async () => {
-  const f = fixture();
-  await f.platform.submitReply({
-    kind: "reply",
-    postId: "123",
-    text: "Reviewed reply",
-    accountHandle: "owner",
-  });
-  assert.deepEqual(f.counts(), { expansions: 1, submissions: 1 });
+  for (const media of [true, "bare"]) {
+    const f = fixture({ media });
+    await f.platform.submitReply({
+      kind: "reply",
+      postId: "123",
+      text: "Reviewed reply",
+      accountHandle: "owner",
+    });
+    assert.deepEqual(f.counts(), { expansions: 1, submissions: 1 });
+  }
 });
 
 test("plain collapsed quotes retain their existing expansion path", async () => {

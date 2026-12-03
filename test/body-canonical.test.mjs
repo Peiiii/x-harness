@@ -14,6 +14,9 @@ test("body keeps paragraph text and mentions, resolves observed X permalink with
     getClientRects() {
       return [1];
     }
+    closest() {
+      return null;
+    }
   }
   const text = (value) => ({ nodeType: 3, textContent: value });
   const body = new Element("DIV", [
@@ -51,6 +54,28 @@ test("body keeps paragraph text and mentions, resolves observed X permalink with
     vm.runInContext("read(input)", context).bodies[0].body,
     "学 @AxtonLiu\n原帖：https://x.com/AxtonLiu/status/2105734536407781566\n#AI实测",
   );
+  // The composer renders inline anchors with different layout breaks and ellipsis.
+  body.innerText = "学 \n@AxtonLiu\n原帖：https://\nx.com/Axton…\n#AI实测";
+  const dialog = new Element("DIV");
+  dialog.innerText = body.innerText + "\n回复 @AxtonLiu";
+  dialog.contains = () => false;
+  dialog.querySelectorAll = (query) =>
+    query === '[data-testid="tweetText"]' ? [body] : [];
+  context.document.querySelectorAll = (query) =>
+    query === '[role="dialog"]'
+      ? [dialog]
+      : query === "article"
+        ? [article]
+        : [];
+  context.input = { view: "composer" };
+  assert.equal(
+    vm.runInContext("read(input)", context).replyQuotes[0],
+    "学 @AxtonLiu\n原帖：https://x.com/AxtonLiu/status/2105734536407781566\n#AI实测",
+  );
+  context.input = {
+    view: "posts",
+    posts: [{ id: "123", primary: "/Pei/status/123" }],
+  };
   body.childNodes[3].href = "https://t.co/unknown";
   assert.equal(
     vm.runInContext("read(input)", context).bodies[0].body,

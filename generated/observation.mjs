@@ -817,6 +817,25 @@ export const readXObservation = (query) => {
 };
   const readXSurface = function readXSurface({ view, posts = [], targetId, replyTargetId, } = {}) {
     const visible = (el) => el.getClientRects().length > 0;
+    // Use the same observed text nodes for detail bodies and composer quotes.
+    // Layout innerText differs around inline mentions, hidden protocols and links.
+    const readText = (root) => {
+        const read = (node) => {
+            if (node.nodeType === 3)
+                return node.textContent ?? "";
+            if (node.nodeType === 1 &&
+                node.getAttribute("aria-hidden") === "true" &&
+                getComputedStyle(node).opacity === "0")
+                return "";
+            if (node.nodeType === 1 && node.tagName === "A") {
+                const href = node.getAttribute("href") ?? "";
+                if (/^\/\w{1,15}\/status\/\d+$/.test(href))
+                    return `https://x.com${href}`;
+            }
+            return [...node.childNodes].map(read).join("");
+        };
+        return root.childNodes ? read(root) : root.innerText;
+    };
     const profile = [...document.querySelectorAll("a[href]")].filter((el) => visible(el) &&
         ["个人资料", "Profile"].includes(el.getAttribute("aria-label") || el.innerText.trim()) &&
         /^\/\w{1,15}$/.test(el.getAttribute("href")));
@@ -847,7 +866,7 @@ export const readXObservation = (query) => {
         const replyQuotes = [
             ...new Set(dialogs.flatMap((el) => [...el.querySelectorAll('[data-testid="tweetText"]')]
                 .filter(visible)
-                .map((text) => text.innerText))),
+                .map((text) => readText(text)))),
         ];
         return {
             ...base,
@@ -933,28 +952,7 @@ export const readXObservation = (query) => {
                 return {
                     id: post.id,
                     body: texts.length === 1 && articleViews.length === 0
-                        ? (() => {
-                            const root = texts[0];
-                            // innerText adds layout breaks around inline mentions and URLs.
-                            // Reconstruct only observed X permalinks; preserve all other text.
-                            const read = (node) => {
-                                if (node.nodeType === 3)
-                                    return node.textContent ?? "";
-                                if (node.nodeType === 1 &&
-                                    node.getAttribute("aria-hidden") ===
-                                        "true" &&
-                                    getComputedStyle(node).opacity === "0")
-                                    return "";
-                                if (node.nodeType === 1 &&
-                                    node.tagName === "A") {
-                                    const href = node.getAttribute("href") ?? "";
-                                    if (/^\/\w{1,15}\/status\/\d+$/.test(href))
-                                        return `https://x.com${href}`;
-                                }
-                                return [...node.childNodes].map(read).join("");
-                            };
-                            return root.childNodes ? read(root) : root.innerText;
-                        })()
+                        ? readText(texts[0])
                         : articleBody,
                     replyToId,
                     parentEvidence,
