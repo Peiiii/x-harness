@@ -163,3 +163,69 @@ for (const truncated of [false, true])
       assert.equal(f.state.backgroundSubmits, 0);
     },
   );
+
+test("a parent preview with a translated nested quote expands only the uniquely matching parent", async () => {
+  const f = composerFixture({ nested: true, truncated: true });
+  const preview = f.inner.children.find(
+    (node) => node.attrs["data-testid"] === "tweetText",
+  );
+  preview.text =
+    "Synthetic complete parent question with enough specific context. ".repeat(
+      2,
+    ) + " x.com/Other/status/…";
+  const nestedQuote = new preview.constructor(
+    "div",
+    { "data-testid": "tweetText" },
+    "A different translated quoted source.",
+  );
+  f.inner.children.push(nestedQuote);
+  nestedQuote.parentElement = f.inner;
+  f.inner.children = f.inner.children.filter((node) => node.tagName !== "A");
+  await f.submit();
+  assert.equal(f.state.expansions, 1);
+  assert.equal(f.state.submits, 1);
+  assert.equal(f.state.backgroundSubmits, 0);
+});
+
+test("expanded nested-quote content still must bind the exact observed parent", async () => {
+  const f = composerFixture({ nested: true, truncated: true });
+  const preview = f.inner.children.find(
+    (node) => node.attrs["data-testid"] === "tweetText",
+  );
+  let current =
+    "Synthetic complete parent question with enough specific context. ".repeat(
+      2,
+    ) + " x.com/Other/status/…";
+  Object.defineProperty(preview, "text", {
+    get: () => current,
+    set: () => {
+      current = "Different content after expansion";
+    },
+  });
+  f.inner.children = f.inner.children.filter((node) => node.tagName !== "A");
+  await assert.rejects(f.submit());
+  assert.equal(f.state.expansions, 1);
+  assert.equal(f.state.submits, 0);
+  assert.equal(f.state.backgroundFills, 0);
+});
+test("two matching preview prefixes remain ambiguous and cannot trigger expansion", async () => {
+  const f = composerFixture({ nested: true, truncated: true });
+  const preview = f.inner.children.find(
+    (node) => node.attrs["data-testid"] === "tweetText",
+  );
+  preview.text =
+    "Synthetic complete parent question with enough specific context. ".repeat(
+      2,
+    );
+  const other = new preview.constructor(
+    "div",
+    { "data-testid": "tweetText" },
+    preview.text + "different suffix",
+  );
+  f.inner.children.push(other);
+  other.parentElement = f.inner;
+  f.inner.children = f.inner.children.filter((node) => node.tagName !== "A");
+  await assert.rejects(f.submit());
+  assert.equal(f.state.expansions, 0);
+  assert.equal(f.state.submits, 0);
+});

@@ -177,8 +177,11 @@ export class DOMSubmission {
       });
       composer = await this.#observe({ view: "composer" });
     }
-    const quote =
-      composer.replyQuotes?.length === 1 ? composer.replyQuotes[0] : null;
+    const parentPreviews = (composer.replyQuotes ?? []).filter(
+      (text: string) =>
+        text.length >= 30 && binding.body?.startsWith(text.slice(0, 80)),
+    );
+    const quote = parentPreviews.length === 1 ? parentPreviews[0] : null;
     if (
       !composer.replyToId &&
       !composer.needsStateCheck &&
@@ -188,7 +191,7 @@ export class DOMSubmission {
       composer.replyContexts[0].includes(`回复 @${binding.author}`) &&
       /显示更多|Show more/.test(composer.replyContexts[0]) &&
       quote?.length >= 30 &&
-      binding.body?.startsWith(quote)
+      binding.body?.startsWith(quote.slice(0, 80))
     ) {
       // Expand the observed quote; the unchanged full-context binding gate must still pass.
       const dialog = await this.#unique(
