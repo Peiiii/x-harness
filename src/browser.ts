@@ -17,7 +17,10 @@ export function readXSurface({
   const visible = (el: any) => el.getClientRects().length > 0;
   // Use the same observed text nodes for detail bodies and composer quotes.
   // Layout innerText differs around inline mentions, hidden protocols and links.
-  const readText = (root: any): string => {
+  // Binding-only URL markers preserve exact observed hrefs and positions when X clips labels.
+  // Reject literal NUL input so authored text cannot impersonate a link marker.
+  const readText = (root: any, bindLinks = false): string | null => {
+    if (bindLinks && root.textContent?.includes("\0")) return null;
     const read = (node: Node): string => {
       if (node.nodeType === 3) return node.textContent ?? "";
       if (
@@ -28,12 +31,26 @@ export function readXSurface({
         return "";
       if (node.nodeType === 1 && (node as Element).tagName === "A") {
         const href = (node as Element).getAttribute("href") ?? "";
+        const label = [...node.childNodes].map(read).join("");
+        if (
+          bindLinks &&
+          /^(https?:\/\/|\/\w+\/status\/)/i.test(href) &&
+          /^(?:https?:\/\/)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:[/?#]|$)/.test(
+            label.trim(),
+          )
+        ) {
+          if (/^(?:https?:\/\/)?pic\.x\.com\/[A-Za-z0-9]+$/.test(label.trim()))
+            return "";
+          return "\0" + JSON.stringify(href) + "\0";
+        }
         if (/^\/\w{1,15}\/status\/\d+$/.test(href))
           return `https://x.com${href}`;
+        return label;
       }
       return [...node.childNodes].map(read).join("");
     };
-    return root.childNodes ? read(root) : root.innerText;
+    const text = root.childNodes ? read(root) : root.innerText;
+    return bindLinks ? text.trimEnd() : text;
   };
   const profile = [...document.querySelectorAll<HTMLElement>("a[href]")].filter(
     (el: any) =>
@@ -79,14 +96,17 @@ export function readXSurface({
           ]
         : [];
     const replyContexts = [...new Set(dialogs.map((el: any) => el.innerText))];
-    const replyQuotes = [
+    const quoteTexts = [
       ...new Set(
-        dialogs.flatMap((el: any) =>
-          [...el.querySelectorAll('[data-testid="tweetText"]')]
-            .filter(visible)
-            .map((text: any) => readText(text)),
+        dialogs.flatMap((dialog: any) =>
+          [...dialog.querySelectorAll('[data-testid="tweetText"]')].filter(
+            visible,
+          ),
         ),
       ),
+    ];
+    const replyQuotes = [
+      ...new Set(quoteTexts.map((text: any) => readText(text))),
     ];
     return {
       ...base,
@@ -94,6 +114,7 @@ export function readXSurface({
       inlineComposer: dialogs.length === 0,
       replyContexts,
       replyQuotes,
+      replyBindings: quoteTexts.map((text: any) => readText(text, true)),
     };
   }
   if (view === "posts") {
@@ -215,6 +236,10 @@ export function readXSurface({
             texts.length === 1 && articleViews.length === 0
               ? readText(texts[0])
               : articleBody,
+          composerBinding:
+            texts.length === 1 && articleViews.length === 0
+              ? readText(texts[0], true)
+              : null,
           replyToId,
           parentEvidence,
           quoteCards:

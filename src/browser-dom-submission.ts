@@ -51,6 +51,7 @@ export class DOMSubmission {
             page: result.page,
             postId: command.postId,
             body: result.posts[0].body,
+            contentBinding: result.posts[0].composerBinding,
             author: result.posts[0].author,
           }
         : null;
