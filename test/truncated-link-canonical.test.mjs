@@ -1,0 +1,149 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readXSurface } from "../dist/diagnostics.js";
+import { fixture, NOW } from "./fixtures.mjs";
+
+const reviewed =
+  "Specific reviewed description.\n\n项目地址：github.com/example/project";
+function observation({
+  tail = "ject",
+  href = "https://t.co/example",
+  hiddenTail = true,
+} = {}) {
+  class Element {
+    constructor(tagName, children = [], attrs = {}) {
+      Object.assign(this, {
+        tagName,
+        childNodes: children,
+        attrs,
+        nodeType: 1,
+      });
+    }
+    get textContent() {
+      return this.childNodes.map((child) => child.textContent).join("");
+    }
+    getAttribute(key) {
+      return this.attrs[key] ?? null;
+    }
+    getClientRects() {
+      return [1];
+    }
+    closest() {
+      return null;
+    }
+    querySelectorAll(selector) {
+      const descendants = this.childNodes.filter(
+        (child) => child.nodeType === 1,
+      );
+      return descendants.flatMap((child) => [
+        ...(selector === 'span[aria-hidden="true"]' &&
+        child.tagName === "SPAN" &&
+        child.attrs["aria-hidden"] === "true"
+          ? [child]
+          : []),
+        ...child.querySelectorAll(selector),
+      ]);
+    }
+  }
+  const text = (value) => ({ nodeType: 3, textContent: value });
+  const span = (value, opacity) =>
+    new Element("SPAN", [text(value)], { "aria-hidden": "true", opacity });
+  const link = new Element(
+    "A",
+    [
+      span("http://", "0"),
+      text("github.com/example/pro"),
+      hiddenTail ? span(tail, "0") : text(tail),
+      span("…", "1"),
+    ],
+    { href },
+  );
+  const body = new Element("DIV", [
+    text("Specific reviewed description.\n\n项目地址："),
+    link,
+  ]);
+  const primary = new Element("A", [], { href: "/Pei/status/123" });
+  const article = new Element("ARTICLE");
+  article.querySelectorAll = (selector) =>
+    selector === "time"
+      ? [{ getClientRects: () => [1], closest: () => primary }]
+      : selector === '[data-testid="tweetText"]'
+        ? [body]
+        : [];
+  const context = vm.createContext({
+    location: { href: "https://x.com/Pei/status/123" },
+    getComputedStyle: (el) => ({ opacity: el.attrs.opacity ?? "1" }),
+    document: {
+      querySelectorAll: (selector) => (selector === "article" ? [article] : []),
+    },
+    input: {
+      view: "posts",
+      posts: [{ id: "123", primary: "/Pei/status/123" }],
+    },
+  });
+  vm.runInContext(`var read = ${readXSurface.toString()}`, context);
+  return vm.runInContext("read(input)", context).bodies[0].body;
+}
+
+test("a truncated t.co anchor preserves its observed hidden path tail and excludes only rendering protocol and ellipsis", () => {
+  assert.equal(observation(), reviewed);
+  assert.equal(
+    observation({ tail: "different" }),
+    reviewed.replace("project", "prodifferent"),
+  );
+});
+test("ordinary links and authored ellipsis are not rewritten without the observed truncated-link structure", () => {
+  assert.equal(
+    observation({ href: "https://other.example/link" }),
+    reviewed.replace("project", "pro…"),
+  );
+  assert.equal(observation({ hiddenTail: false }), reviewed + "…");
+});
+for (const [name, change, status] of [
+  ["exact observed URL", {}, "verified"],
+  ["different complete path", { tail: "different" }, "unknown"],
+  ["different author", { author: "other" }, "unknown"],
+  [
+    "old publication",
+    { datetime: new Date(NOW - 1000).toISOString() },
+    "unknown",
+  ],
+  ["missing reviewed image", { images: [] }, "unknown"],
+])
+  test(`root recovery keeps ${name} boundary without submission`, async (t) => {
+    const f = fixture(t, { planned: [0, 1, 0], actionKinds: ["original"] });
+    f.edit((s) => {
+      Object.assign(s.actions[0], {
+        status: "unknown",
+        text: reviewed,
+        intentAt: new Date(NOW).toISOString(),
+        beforeIds: [],
+        assets: [{ path: "/synthetic/image.png", alt: "preview" }],
+      });
+      s.items.find((i) => i.kind === "original").unknown = 1;
+    });
+    f.platform.readPost = async () => ({
+      posts: [
+        {
+          id: "123",
+          author: "Pei",
+          datetime: new Date(NOW).toISOString(),
+          body: observation(change),
+          images: [{ alt: "preview" }],
+          ...Object.fromEntries(
+            Object.entries(change).filter(([key]) => key !== "tail"),
+          ),
+        },
+      ],
+      alerts: [],
+    });
+    const result = await f.harness.verifyPublishedPost({
+      taskId: "round-1",
+      draftPath: f.draft,
+      publicURL: "https://x.com/Pei/status/123",
+      evidenceRef: f.proof,
+    });
+    assert.equal(result.status, status);
+    assert.equal(f.writes.length, 0);
+  });

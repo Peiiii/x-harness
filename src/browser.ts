@@ -26,10 +26,33 @@ export function readXSurface({
         getComputedStyle(node as Element).opacity === "0"
       )
         return "";
-      if (node.nodeType === 1 && (node as Element).tagName === "A") {
+      if ((node as Element).tagName === "A") {
         const href = (node as Element).getAttribute("href") ?? "";
         if (/^\/\w{1,15}\/status\/\d+$/.test(href))
           return `https://x.com${href}`;
+        if (/^https:\/\/t\.co\/[A-Za-z0-9]+$/.test(href)) {
+          const hidden = Array.from(
+            (node as Element).querySelectorAll?.('span[aria-hidden="true"]') ??
+              [],
+          );
+          const invisible = hidden.filter(
+            (el) =>
+              getComputedStyle(el).opacity === "0" && Boolean(el.textContent),
+          );
+          const protocol = invisible.find((el) =>
+            /^https?:\/\/$/.test(el.textContent ?? ""),
+          );
+          const ellipsis = hidden.at(-1);
+          const complete = node.textContent?.match(/^https?:\/\/(\S+)…$/)?.[1];
+          if (
+            protocol &&
+            invisible.length > 1 &&
+            ellipsis?.textContent === "…" &&
+            getComputedStyle(ellipsis).opacity === "1" &&
+            complete
+          )
+            return complete;
+        }
       }
       return [...node.childNodes].map(read).join("");
     };
@@ -78,7 +101,6 @@ export function readXSurface({
             ),
           ]
         : [];
-    const replyContexts = [...new Set(dialogs.map((el: any) => el.innerText))];
     const replyQuotes = [
       ...new Set(
         dialogs.flatMap((el: any) =>
@@ -97,7 +119,7 @@ export function readXSurface({
       ...base,
       replyToId: ids.length === 1 ? ids[0] : null,
       inlineComposer: dialogs.length === 0,
-      replyContexts,
+      replyContexts: [...new Set(dialogs.map((el) => el.innerText))],
       replyQuotes,
     };
   }
@@ -108,53 +130,34 @@ export function readXSurface({
     return {
       ...base,
       bodies: posts.map((post: any) => {
-        const articles = all.filter(
-          (article: any) =>
-            [...article.querySelectorAll("time")]
-              .filter(visible)
-              .find(
-                (time: any) =>
-                  time.closest("a")?.getAttribute("href") === post.primary,
-              )
-              ?.closest("a")
-              ?.getAttribute("href") === post.primary,
+        const articles = all.filter((article: any) =>
+          [...article.querySelectorAll("time")].some(
+            (time: any) =>
+              visible(time) &&
+              time.closest("a")?.getAttribute("href") === post.primary,
+          ),
         );
-        const texts =
+        const unquoted = (selector: string) =>
           articles.length === 1
-            ? [
-                ...articles[0].querySelectorAll('[data-testid="tweetText"]'),
-              ].filter(
+            ? [...articles[0].querySelectorAll(selector)].filter(
                 (el: any) =>
                   visible(el) && !el.closest?.('[role="link"][tabindex="0"]'),
               )
             : [];
-        const articleViews =
-          articles.length === 1
-            ? [
-                ...articles[0].querySelectorAll(
-                  '[data-testid="twitterArticleReadView"]',
-                ),
-              ].filter(
-                (el: any) =>
-                  visible(el) && !el.closest?.('[role="link"][tabindex="0"]'),
-              )
-            : [];
+        const texts = unquoted('[data-testid="tweetText"]');
+        const articleViews = unquoted('[data-testid="twitterArticleReadView"]');
         const articleBody = (() => {
           if (articleViews.length !== 1 || texts.length) return null;
-          const views = articleViews;
-          const titles = [
-            ...views[0].querySelectorAll<HTMLElement>(
-              '[data-testid="twitter-article-title"]',
-            ),
-          ].filter(visible);
-          const bodies = [
-            ...views[0].querySelectorAll<HTMLElement>(
-              '[data-testid="twitterArticleRichTextView"]',
-            ),
-          ].filter(visible);
-          if (titles.length !== 1 || bodies.length !== 1) return null;
-          const title = titles[0].innerText?.trim();
-          const body = bodies[0].innerText?.trim();
+          const readUniqueText = (selector: string) => {
+            const nodes = [
+              ...articleViews[0].querySelectorAll<HTMLElement>(selector),
+            ].filter(visible);
+            return nodes.length === 1 ? nodes[0].innerText?.trim() : null;
+          };
+          const title = readUniqueText('[data-testid="twitter-article-title"]');
+          const body = readUniqueText(
+            '[data-testid="twitterArticleRichTextView"]',
+          );
           return title && body ? `${title}\n\n${body}` : null;
         })();
         let replyToId: any = null,
