@@ -188,11 +188,7 @@ export class DOMXBrowser {
         this.#session.replyBinding?.body &&
         this.#session.replyBinding?.author &&
         result.replyContexts?.length === 1 &&
-        ((typeof binding.contentBinding === "string" &&
-          binding.contentBinding.includes("\0") &&
-          raw.replyBindings?.length === 1 &&
-          raw.replyBindings[0] === binding.contentBinding) ||
-          result.replyContexts[0].includes(this.#session.replyBinding.body) ||
+        (result.replyContexts[0].includes(this.#session.replyBinding.body) ||
           (result.replyQuotes?.length === 1 &&
             result.replyQuotes[0].length >= 80 &&
             this.#session.replyBinding.body.startsWith(

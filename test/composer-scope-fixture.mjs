@@ -8,6 +8,7 @@ export function composerFixture({
   twoEditors = false,
   truncated = false,
   inline = false,
+  mediaTail = false,
 } = {}) {
   const state = {
     opened: false,
@@ -22,7 +23,7 @@ export function composerFixture({
   const bodyText =
     "Synthetic complete parent question with enough specific context. ".repeat(
       3,
-    );
+    ) + (mediaTail ? "URL: example.test/observed-resource…" : "");
   const all = (node) => [node, ...node.children.flatMap(all)];
   const match = (node, selector) =>
     selector.split(",").some((part) => {
@@ -106,8 +107,20 @@ export function composerFixture({
   const quote = new Node(
     "div",
     { "data-testid": "tweetText" },
-    truncated ? bodyText.slice(0, 45) : bodyText,
+    (truncated ? bodyText.slice(0, 45) : bodyText) +
+      (mediaTail ? " pic.x.com/Synthetic123" : ""),
   );
+  if (mediaTail) {
+    // The preview is non-clickable text; its layout differs from the observed detail.
+    quote.nodeType = 1;
+    Object.defineProperty(quote, "childNodes", {
+      get: () => [{ nodeType: 3, textContent: quote.text }],
+    });
+    Object.defineProperty(quote, "innerText", {
+      get: () =>
+        quote.text.replace("example.test/", "\nhttps://\nexample.test/"),
+    });
+  }
   const more = new Node("button", {}, "显示更多");
   const makeDialog = (edit = foreground) =>
     new Node("div", { role: "dialog" }, "", [
@@ -246,7 +259,7 @@ export function composerFixture({
       const node = this.get()[0];
       if (node === articleButton) state.opened = true;
       else if (node === more) {
-        quote.text = bodyText;
+        quote.text = bodyText + (mediaTail ? " pic.x.com/Synthetic123" : "");
         state.expansions++;
       } else if (node === foregroundButton) {
         state.submits++;

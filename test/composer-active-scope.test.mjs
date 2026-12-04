@@ -149,3 +149,17 @@ test("identical independent dialog text never collapses distinct active nodes", 
   assert.equal(raw.needsStateCheck, true);
   assert.ok(raw.missing.includes("composer-scope-not-unique"));
 });
+
+for (const truncated of [false, true])
+  test(
+    "one parser removes the rendered media footer before both expansion and final reply binding: truncated=" +
+      truncated,
+    async () => {
+      const f = composerFixture({ nested: true, truncated, mediaTail: true });
+      await f.submit();
+      assert.equal(f.state.submits, 1);
+      assert.equal(f.state.expansions, truncated ? 1 : 0);
+      assert.equal(f.state.backgroundFills, 0);
+      assert.equal(f.state.backgroundSubmits, 0);
+    },
+  );

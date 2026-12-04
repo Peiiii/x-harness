@@ -130,8 +130,6 @@ async function submitThroughDOM({
   inline = false,
   mutate = () => {},
   beforeSubmit,
-  sourceBody = "Source question",
-  sourceBinding,
 } = {}) {
   const { createPlatformWriting } = await import("../dist/platform-writing.js");
   let opened = false,
@@ -182,8 +180,7 @@ async function submitThroughDOM({
                 {
                   id: "123",
                   primary: "/Peer/status/123",
-                  body: sourceBody,
-                  composerBinding: sourceBinding,
+                  body: "Source question",
                   author: "Peer",
                   buttons: [{ label: "1 回复。回复" }],
                 },
@@ -278,41 +275,3 @@ test("inline reply rechecks a changed explicit parent after authorization", asyn
   assert.match(result.error?.message, /reply-submit-context-unconfirmed/);
   assert.equal(result.submits, 0);
 });
-
-for (const mismatch of ["none", "url", "text", "position"])
-  test(
-    "clipped URL label requires exact observed links, content and positions: " +
-      mismatch,
-    async () => {
-      const sourceText =
-        "A complete technical explanation about this reproducible agent workflow.";
-      const sourceBinding = sourceText + ' \0"https://t.co/ExactURL"\0';
-      let quotedBinding = sourceBinding;
-      if (mismatch === "url")
-        quotedBinding = sourceBinding.replace("ExactURL", "WrongURL");
-      if (mismatch === "text")
-        quotedBinding = sourceBinding.replace("complete", "different");
-      if (mismatch === "position")
-        quotedBinding = '\0"https://t.co/ExactURL"\0 ' + sourceText;
-      const result = await submitThroughDOM({
-        sourceBody: sourceText + " example.test/complete-resource",
-        sourceBinding,
-        mutate: (raw) => {
-          raw.replyContexts = [
-            sourceText + " example.test/comp… pic.x.com/Media123\n回复 @Peer",
-          ];
-          raw.replyQuotes = [
-            sourceText + " example.test/comp… pic.x.com/Media123",
-          ];
-          raw.replyBindings = [quotedBinding];
-        },
-      });
-      assert.equal(
-        result.submits,
-        mismatch === "none" ? 1 : 0,
-        result.error?.message,
-      );
-      if (mismatch === "none") assert.equal(result.error, undefined);
-      else assert.ok(result.error);
-    },
-  );
