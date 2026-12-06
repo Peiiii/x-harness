@@ -41,6 +41,15 @@ export function readXSurface({
             /^https?:\/\/$/.test(el.textContent ?? ""),
           );
           const ellipsis = hidden.at(-1);
+          const shortURL = node.textContent?.match(/^https?:\/\/[^\s…]+$/)?.[0];
+          if (
+            preserveProtocol &&
+            protocol &&
+            invisible.length === 1 &&
+            hidden.length === 1 &&
+            shortURL
+          )
+            return shortURL;
           const complete = node.textContent?.match(/^https?:\/\/(\S+)…$/)?.[1];
           if (
             protocol &&

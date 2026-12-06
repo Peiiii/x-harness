@@ -12,6 +12,7 @@ function observation({
   hiddenTail = true,
   protocol = "http://",
   surface = false,
+  clipped = true,
 } = {}) {
   class Element {
     constructor(tagName, children = [], attrs = {}) {
@@ -53,12 +54,14 @@ function observation({
     new Element("SPAN", [text(value)], { "aria-hidden": "true", opacity });
   const link = new Element(
     "A",
-    [
-      span(protocol, "0"),
-      text("github.com/example/pro"),
-      hiddenTail ? span(tail, "0") : text(tail),
-      span("…", "1"),
-    ],
+    clipped
+      ? [
+          span(protocol, "0"),
+          text("github.com/example/pro"),
+          hiddenTail ? span(tail, "0") : text(tail),
+          span("…", "1"),
+        ]
+      : [span(protocol, "0"), text("github.com/example/pro" + tail)],
     { href },
   );
   const body = new Element("DIV", [
@@ -153,6 +156,22 @@ for (const [name, change, status] of [
 
 for (const [name, change, status] of [
   ["observed HTTPS protocol", {}, "verified"],
+  ["unclipped HTTPS protocol", { clipped: false }, "verified"],
+  [
+    "unclipped different protocol",
+    { clipped: false, protocol: "http://" },
+    "unknown",
+  ],
+  [
+    "unclipped different path",
+    { clipped: false, tail: "different" },
+    "unknown",
+  ],
+  [
+    "unclipped ordinary anchor",
+    { clipped: false, href: "https://other.example/link" },
+    "unknown",
+  ],
   ["a different protocol", { protocol: "http://" }, "unknown"],
   ["a different path", { tail: "different" }, "unknown"],
   [
