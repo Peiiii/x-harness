@@ -350,7 +350,11 @@ export class NativeXBrowser {
           value.posts?.some(
             (post: any) =>
               !command.expectedText ||
-              samePublishedText(post.body ?? post.text, command.expectedText),
+              samePublishedText(
+                post.body ?? post.text,
+                command.expectedText,
+                post.bodyWithLinkProtocols,
+              ),
           )) ||
         Date.now() >= deadline
       )

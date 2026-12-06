@@ -267,7 +267,8 @@ export class GrowthRecovery {
       trailing,
     );
     const matches = (observation.posts ?? []).filter((p: any) => {
-      const exact = p.body === action.text;
+      const exact =
+        p.body === action.text || p.bodyWithLinkProtocols === action.text;
       const quote =
         trailing &&
         p.quoteSource?.parentId === p.id &&

@@ -329,7 +329,7 @@ export class PlatformWriting {
     const candidates = (value.posts ?? []).filter(
       (p: any) =>
         sameHandle(p.author, action.accountHandle) &&
-        samePublishedText(p.body, action.text) &&
+        samePublishedText(p.body, action.text, p.bodyWithLinkProtocols) &&
         /^\d+$/.test(p.id ?? "") &&
         !(action.beforeIds ?? []).includes(p.id) &&
         !p.needsExpansion,
@@ -641,7 +641,7 @@ export class PlatformWriting {
   private matchesContent(post: any, action: any) {
     return (
       sameHandle(post.author, action.accountHandle) &&
-      samePublishedText(post.body, action.text) &&
+      samePublishedText(post.body, action.text, post.bodyWithLinkProtocols) &&
       /^\d+$/.test(post.id ?? "") &&
       matchesReviewedAssets(post, action.assets) &&
       !(action.beforeIds ?? []).includes(post.id) &&

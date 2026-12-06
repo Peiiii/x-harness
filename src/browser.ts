@@ -15,9 +15,7 @@ export function readXSurface({
   replyTargetId,
 }: any = {}): any {
   const visible = (el: any) => el.getClientRects().length > 0;
-  // Use the same observed text nodes for detail bodies and composer quotes.
-  // Layout innerText differs around inline mentions, hidden protocols and links.
-  const readText = (root: any): string => {
+  const readText = (root: any, preserveProtocol = false): string => {
     const read = (node: Node): string => {
       if (node.nodeType === 3) return node.textContent ?? "";
       if (
@@ -51,7 +49,9 @@ export function readXSurface({
             getComputedStyle(ellipsis).opacity === "1" &&
             complete
           )
-            return complete;
+            return preserveProtocol
+              ? protocol.textContent + complete
+              : complete;
         }
       }
       return [...node.childNodes].map(read).join("");
@@ -170,7 +170,6 @@ export function readXSurface({
           childIndex > 0 &&
           new URL(location.href).pathname.endsWith(`/status/${post.id}`)
         ) {
-          // Nested conversations can include older ancestors before the direct parent.
           const parent = [...all[childIndex - 1].querySelectorAll("time")]
             .filter(visible)
             .find((time: any) =>
@@ -194,8 +193,6 @@ export function readXSurface({
             labels.some((text: any) =>
               [`回复 @${match[1]}`, `Replying to @${match[1]}`].includes(text),
             );
-          // X can omit the inline reply label on a permalink. Its title still prefixes the direct
-          // recipient before older ancestors; require that prefix and the adjacent parent together.
           const titleRecipient = (document.title ?? "").match(
             /[“"]@([A-Za-z0-9_]{1,15})(?=\s)/,
           )?.[1];
@@ -216,13 +213,16 @@ export function readXSurface({
             };
           }
         }
-        // Exclude observed nested quote-card text; any remaining ambiguity stays unknown.
+        const textRoot =
+          texts.length === 1 && articleViews.length === 0 ? texts[0] : null;
+        const body = textRoot ? readText(textRoot) : articleBody;
+        const withProtocols = textRoot ? readText(textRoot, true) : body;
         return {
           id: post.id,
-          body:
-            texts.length === 1 && articleViews.length === 0
-              ? readText(texts[0])
-              : articleBody,
+          body,
+          ...(withProtocols !== body
+            ? { bodyWithLinkProtocols: withProtocols }
+            : {}),
           replyToId,
           parentEvidence,
           quoteCards:

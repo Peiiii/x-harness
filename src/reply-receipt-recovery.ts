@@ -104,7 +104,7 @@ export class ReplyReceiptRecovery {
       const matches = (found.sources ?? []).filter(
         (p) =>
           sameHandle(p.author, action.accountHandle) &&
-          samePublishedText(p.body, action.text) &&
+          samePublishedText(p.body, action.text, p.bodyWithLinkProtocols) &&
           /^\d+$/.test(p.id ?? "") &&
           !p.needsExpansion &&
           p.url?.toLowerCase() ===

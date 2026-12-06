@@ -93,7 +93,7 @@ export class OriginalSearchVerification {
             permalink &&
             /^\d+$/.test(p.id ?? "") &&
             sameHandle(p.author, action.accountHandle) &&
-            samePublishedText(p.body, action.text) &&
+            samePublishedText(p.body, action.text, p.bodyWithLinkProtocols) &&
             !p.needsExpansion &&
             !p.missing?.length &&
             p.replyToId == null &&

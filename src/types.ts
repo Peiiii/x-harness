@@ -58,6 +58,7 @@ export interface PostEvidence {
   datetime?: string | null;
   url?: string | null;
   body?: string | null;
+  bodyWithLinkProtocols?: string;
   images?: ImageEvidence[];
   media?: MediaEvidence[];
   links?: (string | LinkEvidence)[];

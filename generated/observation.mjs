@@ -817,9 +817,7 @@ export const readXObservation = (query) => {
 };
   const readXSurface = function readXSurface({ view, posts = [], targetId, replyTargetId, } = {}) {
     const visible = (el) => el.getClientRects().length > 0;
-    // Use the same observed text nodes for detail bodies and composer quotes.
-    // Layout innerText differs around inline mentions, hidden protocols and links.
-    const readText = (root) => {
+    const readText = (root, preserveProtocol = false) => {
         const read = (node) => {
             if (node.nodeType === 3)
                 return node.textContent ?? "";
@@ -843,7 +841,9 @@ export const readXObservation = (query) => {
                         ellipsis?.textContent === "…" &&
                         getComputedStyle(ellipsis).opacity === "1" &&
                         complete)
-                        return complete;
+                        return preserveProtocol
+                            ? protocol.textContent + complete
+                            : complete;
                 }
             }
             return [...node.childNodes].map(read).join("");
@@ -921,7 +921,6 @@ export const readXObservation = (query) => {
                     articles.length === 1 &&
                     childIndex > 0 &&
                     new URL(location.href).pathname.endsWith(`/status/${post.id}`)) {
-                    // Nested conversations can include older ancestors before the direct parent.
                     const parent = [...all[childIndex - 1].querySelectorAll("time")]
                         .filter(visible)
                         .find((time) => /^\/\w+\/status\/\d+$/.test(time.closest("a")?.getAttribute("href") ?? ""))
@@ -935,8 +934,6 @@ export const readXObservation = (query) => {
                         .map((el) => el.innerText.trim().replace(/\s+/g, " "));
                     const directLabel = match &&
                         labels.some((text) => [`回复 @${match[1]}`, `Replying to @${match[1]}`].includes(text));
-                    // X can omit the inline reply label on a permalink. Its title still prefixes the direct
-                    // recipient before older ancestors; require that prefix and the adjacent parent together.
                     const titleRecipient = (document.title ?? "").match(/[“"]@([A-Za-z0-9_]{1,15})(?=\s)/)?.[1];
                     const titleMatchesParent = match && titleRecipient?.toLowerCase() === match[1].toLowerCase();
                     if (match?.[2] === replyTargetId &&
@@ -950,12 +947,15 @@ export const readXObservation = (query) => {
                         };
                     }
                 }
-                // Exclude observed nested quote-card text; any remaining ambiguity stays unknown.
+                const textRoot = texts.length === 1 && articleViews.length === 0 ? texts[0] : null;
+                const body = textRoot ? readText(textRoot) : articleBody;
+                const withProtocols = textRoot ? readText(textRoot, true) : body;
                 return {
                     id: post.id,
-                    body: texts.length === 1 && articleViews.length === 0
-                        ? readText(texts[0])
-                        : articleBody,
+                    body,
+                    ...(withProtocols !== body
+                        ? { bodyWithLinkProtocols: withProtocols }
+                        : {}),
                     replyToId,
                     parentEvidence,
                     quoteCards: articles.length === 1

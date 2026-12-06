@@ -10,6 +10,8 @@ function observation({
   tail = "ject",
   href = "https://t.co/example",
   hiddenTail = true,
+  protocol = "http://",
+  surface = false,
 } = {}) {
   class Element {
     constructor(tagName, children = [], attrs = {}) {
@@ -52,7 +54,7 @@ function observation({
   const link = new Element(
     "A",
     [
-      span("http://", "0"),
+      span(protocol, "0"),
       text("github.com/example/pro"),
       hiddenTail ? span(tail, "0") : text(tail),
       span("…", "1"),
@@ -83,7 +85,8 @@ function observation({
     },
   });
   vm.runInContext(`var read = ${readXSurface.toString()}`, context);
-  return vm.runInContext("read(input)", context).bodies[0].body;
+  const result = vm.runInContext("read(input)", context).bodies[0];
+  return surface ? result : result.body;
 }
 
 test("a truncated t.co anchor preserves its observed hidden path tail and excludes only rendering protocol and ellipsis", () => {
@@ -134,6 +137,53 @@ for (const [name, change, status] of [
           ...Object.fromEntries(
             Object.entries(change).filter(([key]) => key !== "tail"),
           ),
+        },
+      ],
+      alerts: [],
+    });
+    const result = await f.harness.verifyPublishedPost({
+      taskId: "round-1",
+      draftPath: f.draft,
+      publicURL: "https://x.com/Pei/status/123",
+      evidenceRef: f.proof,
+    });
+    assert.equal(result.status, status);
+    assert.equal(f.writes.length, 0);
+  });
+
+for (const [name, change, status] of [
+  ["observed HTTPS protocol", {}, "verified"],
+  ["a different protocol", { protocol: "http://" }, "unknown"],
+  ["a different path", { tail: "different" }, "unknown"],
+  [
+    "unproven protocol on an ordinary anchor",
+    { href: "https://other.example/link" },
+    "unknown",
+  ],
+])
+  test(`explicit URL recovery preserves ${name} without another submission`, async (t) => {
+    const f = fixture(t, { planned: [0, 1, 0], actionKinds: ["original"] });
+    f.edit((s) => {
+      Object.assign(s.actions[0], {
+        status: "unknown",
+        text: reviewed.replace("github.com", "https://github.com"),
+        intentAt: new Date(NOW).toISOString(),
+        beforeIds: [],
+      });
+      s.items.find((i) => i.kind === "original").unknown = 1;
+    });
+    const observed = observation({
+      protocol: "https://",
+      ...change,
+      surface: true,
+    });
+    f.platform.readPost = async () => ({
+      posts: [
+        {
+          ...observed,
+          id: "123",
+          author: "Pei",
+          datetime: new Date(NOW).toISOString(),
         },
       ],
       alerts: [],

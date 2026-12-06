@@ -22,14 +22,19 @@ export const sameText = (a: any, b: any) =>
   typeof b === "string" &&
   a.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n") ===
     b.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n");
-export const samePublishedText = (a: any, b: any) => {
+export const samePublishedText = (a: any, b: any, withLinkProtocols?: any) => {
   const rendered = (value: any) =>
     typeof value === "string"
       ? value
           .replace(/(https?:\/\/[^\s…]+)…(?=\s|$)/g, "$1")
           .replace(/(https?:\/\/[A-Za-z0-9.-]+(?::\d+)?)\/(?=[\s`]|$)/g, "$1")
       : value;
-  return sameText(rendered(a), rendered(b));
+  // Only a reader-proven alternate preserves protocols hidden by X anchors.
+  return (
+    sameText(rendered(a), rendered(b)) ||
+    (typeof withLinkProtocols === "string" &&
+      sameText(rendered(withLinkProtocols), rendered(b)))
+  );
 };
 export const source = (post: any, page: any) => ({
   id: post.id,
@@ -38,6 +43,9 @@ export const source = (post: any, page: any) => ({
   datetime: post.datetime,
   url: post.primary ? new URL(post.primary, page).href : null,
   body: post.body,
+  ...(typeof post.bodyWithLinkProtocols === "string"
+    ? { bodyWithLinkProtocols: post.bodyWithLinkProtocols }
+    : {}),
   replyToId: post.replyToId,
   images: post.images ?? [],
   media: post.media ?? [],
