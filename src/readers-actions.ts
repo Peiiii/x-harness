@@ -1,3 +1,4 @@
+import { replyControl } from "./reply-control.js";
 import { readComposer } from "./readers-composer.js";
 import { readPosts } from "./readers-posts.js";
 
@@ -78,19 +79,14 @@ export async function openReply(tab: any, { postId }: any = {}): Promise<any> {
     post.needsExpansion
   )
     throw new Error("回复根帖证据未完整");
-  const buttons = post.buttons.filter(
-    (b: any) => /回复|Reply/i.test(b.label) && !b.disabled,
-  );
-  if (buttons.length !== 1) throw new Error("回复按钮未唯一观察");
   const article = tab.playwright
     .locator("article")
     .filter({ has: tab.playwright.locator(`a[href="${post.primary}"]`) });
   if ((await article.count()) !== 1) throw new Error("回复文章范围不唯一");
-  const button = article.getByRole("button", {
-    name: buttons[0].label,
-    exact: true,
+  const button = await replyControl(article, post, async (control: any) => {
+    if ((await control.count()) !== 1) throw new Error("回复控件不唯一");
+    return control;
   });
-  if ((await button.count()) !== 1) throw new Error("回复控件不唯一");
   await button.click();
   return tab.playwright.evaluate(readComposer);
 }

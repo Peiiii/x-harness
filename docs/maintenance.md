@@ -457,3 +457,16 @@ The clipped t.co reader retained the observed hidden path tail but removed the h
 The prior adopted build fails the new explicit-HTTPS regression. Targeted parser/root-recovery and adjacent source/media cases, TypeScript build, maintainability and diff review validate the repair. Consumers adopt a complete immutable local build and verify subsequent natural recovery separately; no npm release is required for immediate recovery.
 
 09:18 follow-up: short t.co labels can hide only the protocol without clipping any path. The protocol-preserving alternate now also handles that complete, whitespace-free URL when its sole hidden span is the observed protocol. It still refuses an unobserved protocol, a different path/protocol, or an unrelated ordinary anchor. The adopted prior build reproduces this missing branch; root recovery cases cover both clipped and unclipped forms. Observation generation uses the existing TypeScript compiler to omit comments from generated JavaScript, preserving the 1000-line hard gate without removing source guidance or weakening the check.
+
+## Equivalent toolbars on long posts (2026-12-07)
+
+One exact long-form post may render two identical reply toolbars. Both DOM
+editing and the standalone reader action previously rejected this before any
+submission. They now share a resolver: the source article remains unique, the
+observed enabled labels must agree, and live matches cannot exceed the observed
+count. Only one equivalent control is selected; different controls, foreign
+permalinks and multiple articles remain rejected. Synthetic old-code reproduction
+and the full 1702-test check pass, including existing reply-count and submission
+binding guards. This blocking repair uses a verified local consumer build; public
+npm remains unchanged until the next related consolidated release. Live actions,
+accounts and any unconfirmed submissions stay consumer-owned.

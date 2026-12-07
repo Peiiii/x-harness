@@ -1,3 +1,4 @@
+import { replyControl } from "./reply-control.js";
 import { DOMPostPagination } from "./browser-dom-post-pagination.js";
 import { scrollPeopleList } from "./browser-dom-people-scroll.js";
 import {
@@ -868,10 +869,6 @@ export class DOMEditing {
     this.#session.replyBinding = null;
     if (query.targetId !== command.postId || result.posts?.length !== 1)
       throw new Error("回复主帖未唯一绑定");
-    const names = result.posts[0].buttons.filter((b: any) =>
-      /回复|Reply/i.test(b.label),
-    );
-    if (names.length !== 1) throw new Error("回复按钮未唯一观察");
     const primary = result.posts[0].primary;
     if (
       !primary ||
@@ -882,21 +879,10 @@ export class DOMEditing {
       has: this.#tab.playwright.locator(`a[href=${JSON.stringify(primary)}]`),
       visible: true,
     });
-    // The reply count can change between observation and activation. Keep the
-    // observed reply-control wording and exact article, but not its counter.
-    const counted = names[0].label.match(
-      /^[\d,.]+(?:[kKmM万亿])?\s+(回复。回复)$/,
-    );
-    const replyName = counted
-      ? new RegExp(
-          `^[\\d,.]+(?:[kKmM万亿])?\\s+${counted[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
-        )
-      : names[0].label;
-    loc = await this.#unique(
-      (await this.#unique(article)).getByRole("button", {
-        name: replyName,
-        exact: true,
-      }),
+    loc = await replyControl(
+      await this.#unique(article),
+      result.posts[0],
+      this.#unique,
     );
     return { completed: false, loc, submittedEditor };
   }
