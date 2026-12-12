@@ -470,3 +470,9 @@ and the full 1702-test check pass, including existing reply-count and submission
 binding guards. This blocking repair uses a verified local consumer build; public
 npm remains unchanged until the next related consolidated release. Live actions,
 accounts and any unconfirmed submissions stay consumer-owned.
+
+## Nested quote composer readiness (2026-12-12)
+
+A quote of a quoted post renders multiple `tweetText` descendants inside attachments. Waiting on the whole locator times out on strict hosts although the composer is ready. Readiness now waits for its first text node; the exact observed source, unique source article/control, author/body binding and pre-submit checks still determine identity. The previously adopted exact `/history` timestamp support is retained and committed with this repair.
+
+The two-node case fails before repair; 32 directed quote/reply cases, TypeScript/build/contracts, formatting and maintainability pass. Consumer adoption and the next natural nested-quote result are separate evidence; this does not settle previously missed or unknown publications. Consolidate npm delivery with the next related release.

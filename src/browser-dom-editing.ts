@@ -830,7 +830,8 @@ export class DOMEditing {
       buttons.length !== 1 ||
       !post.body?.trim() ||
       !post.author ||
-      post.primary?.match(/\/status\/(\d+)$/)?.[1] !== command.postId
+      post.primary?.match(/\/status\/(\d+)(?:\/history)?$/)?.[1] !==
+        command.postId
     )
       throw Error("quote-source-controls-unconfirmed");
     const article = await this.#unique(
@@ -854,6 +855,8 @@ export class DOMEditing {
     await this.#tab.playwright
       .getByTestId("attachments")
       .getByTestId("tweetText")
+      // Nested quotes add text nodes; readiness is existence, not identity.
+      .first()
       .waitFor({ state: "visible", timeoutMs: 2000 });
     this.#session.quoteBinding = {
       postId: post.id,
