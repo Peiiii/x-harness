@@ -59,7 +59,8 @@ function readArticle(options = {}) {
     posts: [{ id: "123", primary: "/writer/status/123" }],
   };
   vm.runInContext(`var read = ${readXSurface.toString()}`, context);
-  return vm.runInContext("read(input)", context).bodies[0].body;
+  const post = vm.runInContext("read(input)", context).bodies[0];
+  return options.metadata ? post : post.body;
 }
 
 test("exact full Article includes title and visible paragraphs/code formatting", () => {
@@ -86,3 +87,22 @@ for (const boundary of [
   test(`Article ${boundary} stays unconfirmed`, () =>
     assert.equal(readArticle({ [boundary]: true }), null));
 }
+
+test("only a complete exact unquoted Article carries its title into reply binding", () => {
+  assert.equal(
+    readArticle({ metadata: true }).articleTitle,
+    "Synthetic engineering notes",
+  );
+  for (const boundary of [
+    "hidden",
+    "quote",
+    "preview",
+    "wrongId",
+    "duplicateView",
+    "mixed",
+  ])
+    assert.equal(
+      readArticle({ metadata: true, [boundary]: true }).articleTitle,
+      undefined,
+    );
+});

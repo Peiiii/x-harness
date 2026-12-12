@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDOMXBrowser } from "../dist/browser-dom.js";
+const { createDOMXBrowser } = await import(
+  process.env.X_DOM_TEST_MODULE ?? "../dist/browser-dom.js"
+);
 import { createDOMSubmission } from "../dist/browser-dom-submission.js";
 
 const expected = {
@@ -130,6 +132,7 @@ async function submitThroughDOM({
   inline = false,
   mutate = () => {},
   beforeSubmit,
+  sourcePost = {},
 } = {}) {
   const { createPlatformWriting } = await import("../dist/platform-writing.js");
   let opened = false,
@@ -182,6 +185,7 @@ async function submitThroughDOM({
                   primary: "/Peer/status/123",
                   body: "Source question",
                   author: "Peer",
+                  ...sourcePost,
                   buttons: [{ label: "1 回复。回复" }],
                 },
               ],
@@ -275,3 +279,61 @@ test("inline reply rechecks a changed explicit parent after authorization", asyn
   assert.match(result.error?.message, /reply-submit-context-unconfirmed/);
   assert.equal(result.submits, 0);
 });
+
+const articleTitle = "A practical guide to the first engineering competition";
+const articleBody =
+  articleTitle +
+  "\n\n" +
+  "Start with a small original feature and define its real users before implementing anything. ".repeat(
+    6,
+  );
+const articleDialog = {
+  replyToId: null,
+  replyQuotes: [
+    "A caption sharing the separate long-form article with several mentioned authors.",
+  ],
+  replyContexts: [
+    "Writer @Peer\nArticle\n" +
+      articleBody.slice(0, 220).replace(/\s+/g, " ") +
+      "...\n回复 @Peer, @Sponsor",
+  ],
+};
+test("an exact observed Article binds its title and substantial preview despite a different caption", async () => {
+  const r = await submitThroughDOM({
+    sourcePost: { body: articleBody, articleTitle },
+    mutate: (raw) => Object.assign(raw, articleDialog),
+  });
+  assert.equal(r.error, undefined, r.error?.message);
+  assert.equal(r.submits, 1);
+});
+for (const [name, change] of [
+  ["unmarked ordinary post", ({ source }) => delete source.articleTitle],
+  [
+    "wrong Article",
+    ({ dialog }) =>
+      (dialog.replyContexts = ["A different Article\n回复 @Peer"]),
+  ],
+  [
+    "short title-only preview",
+    ({ dialog }) => (dialog.replyContexts = [articleTitle + "\n回复 @Peer"]),
+  ],
+  ["wrong explicit parent", ({ dialog }) => (dialog.replyToId = "999")],
+  [
+    "wrong recipient",
+    ({ dialog }) =>
+      (dialog.replyContexts = dialog.replyContexts.map((x) =>
+        x.replace("回复 @Peer,", "回复 @Other,"),
+      )),
+  ],
+])
+  test("Article binding rejects " + name, async () => {
+    const source = { body: articleBody, articleTitle },
+      dialog = structuredClone(articleDialog);
+    change({ source, dialog });
+    const r = await submitThroughDOM({
+      sourcePost: source,
+      mutate: (raw) => Object.assign(raw, dialog),
+    });
+    assert.ok(r.error);
+    assert.equal(r.submits, 0);
+  });

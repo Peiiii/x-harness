@@ -52,6 +52,7 @@ export class DOMSubmission {
             postId: command.postId,
             body: result.posts[0].body,
             author: result.posts[0].author,
+            articleTitle: result.posts[0].articleTitle,
           }
         : null;
     let nativeSubmitIndex: any;

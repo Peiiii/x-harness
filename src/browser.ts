@@ -132,151 +132,150 @@ export function readXSurface({
       replyQuotes,
     };
   }
-  if (view === "posts") {
-    const all = [...document.querySelectorAll<HTMLElement>("article")].filter(
-      visible,
-    );
-    return {
-      ...base,
-      bodies: posts.map((post: any) => {
-        const articles = all.filter((article: any) =>
-          [...article.querySelectorAll("time")].some(
-            (time: any) =>
-              visible(time) &&
-              time.closest("a")?.getAttribute("href") === post.primary,
-          ),
-        );
-        const unquoted = (selector: string) =>
-          articles.length === 1
-            ? [...articles[0].querySelectorAll(selector)].filter(
-                (el: any) =>
-                  visible(el) && !el.closest?.('[role="link"][tabindex="0"]'),
-              )
-            : [];
-        const texts = unquoted('[data-testid="tweetText"]');
-        const articleViews = unquoted('[data-testid="twitterArticleReadView"]');
-        const articleBody = (() => {
-          if (articleViews.length !== 1 || texts.length) return null;
-          const readUniqueText = (selector: string) => {
-            const nodes = [
-              ...articleViews[0].querySelectorAll<HTMLElement>(selector),
-            ].filter(visible);
-            return nodes.length === 1 ? nodes[0].innerText?.trim() : null;
-          };
-          const title = readUniqueText('[data-testid="twitter-article-title"]');
-          const body = readUniqueText(
-            '[data-testid="twitterArticleRichTextView"]',
-          );
-          return title && body ? `${title}\n\n${body}` : null;
-        })();
-        let replyToId: any = null,
-          parentEvidence: any = null;
-        const childIndex = all.indexOf(articles[0]);
-        if (
-          replyTargetId &&
-          targetId === post.id &&
-          articles.length === 1 &&
-          childIndex > 0 &&
-          new URL(location.href).pathname.endsWith(`/status/${post.id}`)
-        ) {
-          const parent = [...all[childIndex - 1].querySelectorAll("time")]
-            .filter(visible)
-            .find((time: any) =>
-              /^\/\w+\/status\/\d+$/.test(
-                time.closest("a")?.getAttribute("href") ?? "",
-              ),
-            )
-            ?.closest("a")
-            ?.getAttribute("href");
-          const match = parent?.match(/^\/(\w+)\/status\/(\d+)$/);
-          const labels = [...articles[0].querySelectorAll("div,span")]
-            .filter(visible)
-            .filter(
+  if (view !== "posts") return base;
+  const all = [...document.querySelectorAll<HTMLElement>("article")].filter(
+    visible,
+  );
+  return {
+    ...base,
+    bodies: posts.map((post: any) => {
+      const articles = all.filter((article: any) =>
+        [...article.querySelectorAll("time")].some(
+          (time: any) =>
+            visible(time) &&
+            time.closest("a")?.getAttribute("href") === post.primary,
+        ),
+      );
+      const unquoted = (selector: string) =>
+        articles.length === 1
+          ? [...articles[0].querySelectorAll(selector)].filter(
               (el: any) =>
-                !el.closest('[data-testid="tweetText"]') &&
-                !el.querySelector('[data-testid="tweetText"]'),
+                visible(el) && !el.closest?.('[role="link"][tabindex="0"]'),
             )
-            .map((el: any) => el.innerText.trim().replace(/\s+/g, " "));
-          const directLabel =
-            match &&
-            labels.some((text: any) =>
-              [`回复 @${match[1]}`, `Replying to @${match[1]}`].includes(text),
-            );
-          const titleRecipient = (document.title ?? "").match(
-            /[“"]@([A-Za-z0-9_]{1,15})(?=\s)/,
-          )?.[1];
-          const titleMatchesParent =
-            match && titleRecipient?.toLowerCase() === match[1].toLowerCase();
-          if (
-            match?.[2] === replyTargetId &&
-            (directLabel || titleMatchesParent)
-          ) {
-            replyToId = match[2];
-            parentEvidence = {
-              parentPrimary: parent,
-              childPrimary: post.primary,
-              labels: labels.filter((text: any) =>
-                /^(回复|Replying to) @/.test(text),
-              ),
-              ...(titleMatchesParent ? { titleRecipient } : {}),
-            };
-          }
-        }
-        const textRoot =
-          texts.length === 1 && articleViews.length === 0 ? texts[0] : null;
-        const body = textRoot ? readText(textRoot) : articleBody;
-        const withProtocols = textRoot ? readText(textRoot, true) : body;
-        return {
-          id: post.id,
-          body,
-          ...(withProtocols !== body
-            ? { bodyWithLinkProtocols: withProtocols }
-            : {}),
-          replyToId,
-          parentEvidence,
-          quoteCards:
-            articles.length === 1
-              ? [...articles[0].querySelectorAll('[role="link"][tabindex="0"]')]
-                  .filter(
-                    (card: any) =>
-                      visible(card) &&
-                      !card.parentElement?.closest?.(
-                        '[role="link"][tabindex="0"]',
-                      ),
-                  )
-                  .map((card: any) => ({
-                    text: card.innerText,
-                    links: [...(card.querySelectorAll?.("a[href]") ?? [])]
-                      .filter(visible)
-                      .map((a: any) => a.getAttribute("href")),
-                    author: (() => {
-                      const handles = new Set(
-                        [...(card.querySelectorAll?.("span") ?? [])]
-                          .filter(
-                            (el: any) =>
-                              visible(el) &&
-                              !el.closest('[data-testid="tweetText"]') &&
-                              el.closest('[role="link"][tabindex="0"]') ===
-                                card &&
-                              /^@[A-Za-z0-9_]{1,15}$/.test(el.innerText.trim()),
-                          )
-                          .map((el: any) => el.innerText.trim().slice(1)),
-                      );
-                      return handles.size === 1 ? [...handles][0] : null;
-                    })(),
-                    body: card.querySelector?.('[data-testid="tweetText"]')
-                      ?.innerText,
-                    datetime: card
-                      .querySelector?.("time")
-                      ?.getAttribute("datetime"),
-                  }))
-                  .filter((card: any) => card.text?.trim())
-              : [],
+          : [];
+      const texts = unquoted('[data-testid="tweetText"]');
+      const articleViews = unquoted('[data-testid="twitterArticleReadView"]');
+      const articleBody = (() => {
+        if (articleViews.length !== 1 || texts.length) return null;
+        const readUniqueText = (selector: string) => {
+          const nodes = [
+            ...articleViews[0].querySelectorAll<HTMLElement>(selector),
+          ].filter(visible);
+          return nodes.length === 1 ? nodes[0].innerText?.trim() : null;
         };
-      }),
-    };
-  }
-  return base;
+        const title = readUniqueText('[data-testid="twitter-article-title"]');
+        const body = readUniqueText(
+          '[data-testid="twitterArticleRichTextView"]',
+        );
+        return title && body ? `${title}\n\n${body}` : null;
+      })();
+      let replyToId: any = null,
+        parentEvidence: any = null;
+      const childIndex = all.indexOf(articles[0]);
+      if (
+        replyTargetId &&
+        targetId === post.id &&
+        articles.length === 1 &&
+        childIndex > 0 &&
+        new URL(location.href).pathname.endsWith(`/status/${post.id}`)
+      ) {
+        const parent = [...all[childIndex - 1].querySelectorAll("time")]
+          .filter(visible)
+          .find((time: any) =>
+            /^\/\w+\/status\/\d+$/.test(
+              time.closest("a")?.getAttribute("href") ?? "",
+            ),
+          )
+          ?.closest("a")
+          ?.getAttribute("href");
+        const match = parent?.match(/^\/(\w+)\/status\/(\d+)$/);
+        const labels = [...articles[0].querySelectorAll("div,span")]
+          .filter(visible)
+          .filter(
+            (el: any) =>
+              !el.closest('[data-testid="tweetText"]') &&
+              !el.querySelector('[data-testid="tweetText"]'),
+          )
+          .map((el: any) => el.innerText.trim().replace(/\s+/g, " "));
+        const directLabel =
+          match &&
+          labels.some((text: any) =>
+            [`回复 @${match[1]}`, `Replying to @${match[1]}`].includes(text),
+          );
+        const titleRecipient = (document.title ?? "").match(
+          /[“"]@([A-Za-z0-9_]{1,15})(?=\s)/,
+        )?.[1];
+        const titleMatchesParent =
+          match && titleRecipient?.toLowerCase() === match[1].toLowerCase();
+        if (
+          match?.[2] === replyTargetId &&
+          (directLabel || titleMatchesParent)
+        ) {
+          replyToId = match[2];
+          parentEvidence = {
+            parentPrimary: parent,
+            childPrimary: post.primary,
+            labels: labels.filter((text: any) =>
+              /^(回复|Replying to) @/.test(text),
+            ),
+            ...(titleMatchesParent ? { titleRecipient } : {}),
+          };
+        }
+      }
+      const textRoot =
+        texts.length === 1 && articleViews.length === 0 ? texts[0] : null;
+      const body = textRoot ? readText(textRoot) : articleBody;
+      const withProtocols = textRoot ? readText(textRoot, true) : body;
+      return {
+        id: post.id,
+        body,
+        articleTitle: articleBody?.split("\n", 1)[0],
+        ...(withProtocols !== body
+          ? { bodyWithLinkProtocols: withProtocols }
+          : {}),
+        replyToId,
+        parentEvidence,
+        quoteCards:
+          articles.length === 1
+            ? [...articles[0].querySelectorAll('[role="link"][tabindex="0"]')]
+                .filter(
+                  (card: any) =>
+                    visible(card) &&
+                    !card.parentElement?.closest?.(
+                      '[role="link"][tabindex="0"]',
+                    ),
+                )
+                .map((card: any) => ({
+                  text: card.innerText,
+                  links: [...(card.querySelectorAll?.("a[href]") ?? [])]
+                    .filter(visible)
+                    .map((a: any) => a.getAttribute("href")),
+                  author: (() => {
+                    const handles = new Set(
+                      [...(card.querySelectorAll?.("span") ?? [])]
+                        .filter(
+                          (el: any) =>
+                            visible(el) &&
+                            !el.closest('[data-testid="tweetText"]') &&
+                            el.closest('[role="link"][tabindex="0"]') ===
+                              card &&
+                            /^@[A-Za-z0-9_]{1,15}$/.test(el.innerText.trim()),
+                        )
+                        .map((el: any) => el.innerText.trim().slice(1)),
+                    );
+                    return handles.size === 1 ? [...handles][0] : null;
+                  })(),
+                  body: card.querySelector?.('[data-testid="tweetText"]')
+                    ?.innerText,
+                  datetime: card
+                    .querySelector?.("time")
+                    ?.getAttribute("datetime"),
+                }))
+                .filter((card: any) => card.text?.trim())
+            : [],
+      };
+    }),
+  };
 }
 // CUA accepts a page-function string. Compose the existing read-only parsers,
 // rather than running two browser requests or maintaining another tweet parser.

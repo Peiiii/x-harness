@@ -1,3 +1,4 @@
+import { matchesArticleReplyPreview } from "./platform-article-preview.js";
 import { DOMUnfollow } from "./browser-dom-unfollow.js";
 import { BrowserReadDeadline } from "./browser-read-deadline.js";
 import { matchesComposerQuote } from "./platform-quote.js";
@@ -189,6 +190,7 @@ export class DOMXBrowser {
         this.#session.replyBinding?.author &&
         result.replyContexts?.length === 1 &&
         (result.replyContexts[0].includes(this.#session.replyBinding.body) ||
+          matchesArticleReplyPreview(result.replyContexts[0], binding) ||
           (result.replyQuotes?.length === 1 &&
             result.replyQuotes[0].length >= 80 &&
             this.#session.replyBinding.body.startsWith(
