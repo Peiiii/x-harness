@@ -124,8 +124,10 @@ function matchesVisibleLinkTail(preview: string, source: string): boolean {
   const prefix = normalize(preview.slice(0, start));
   if (prefix.length < 80 || !normalize(source).startsWith(prefix)) return false;
   const tail = preview.slice(start).trim();
-  const pattern = /https?:\/\/[ \t]*\n([^\s]+)/gi;
-  const links = Array.from(tail.matchAll(pattern), (match) => match[1]);
+  const pattern = /https?:\/\/[ \t]*\n([\s\S]*?)(?=https?:\/\/[ \t]*\n|$)/gi;
+  const links = Array.from(tail.matchAll(pattern), (match) =>
+    match[1].replace(/\s+/g, "").replace(/…$/, ""),
+  );
   if (!links.length || tail.replace(pattern, "").trim()) return false;
   let offset = 0;
   for (const link of links) {

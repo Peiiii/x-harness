@@ -101,3 +101,30 @@ test("public quote recovery preserves parent, exact observed source ID and date 
   );
   assert.equal(result.posts[0].quoteSource.id, source.id);
 });
+
+test("wrapped complete URL labels and standalone overflow markers retain exact source binding", () => {
+  const prefix = body.slice(0, 120);
+  const source =
+    prefix +
+    " more source detail.\nDocs: example.test/blog?id=long-name&view=home\nPaper: github.com/Example/Project/blob/main/paper.pdf\nRepo: github.com/Example/Project";
+  const links =
+    "\nhttps://\nexample.test/blog?id=long-\nname&view=home\n…\nhttps://\ngithub.com/Example/Proje\nct/blob/main/paper.pdf\n…\nhttps://\ngithub.com/Example/Project";
+  const card = { author: binding.author, body: prefix + links };
+  const target = { ...binding, body: source };
+  assert.equal(matchesComposerQuote(card, target), true);
+  for (const change of [
+    links.replace("example.test", "other.test"),
+    links.replace("&view=home", "&view=other"),
+    links.replace("long-\nname", "lo…name"),
+    links + " unrelated text",
+    links.replace("github.com/Example/Project", "github.com/Example/Other"),
+  ])
+    assert.equal(
+      matchesComposerQuote({ ...card, body: prefix + change }, target),
+      false,
+    );
+  assert.equal(
+    matchesComposerQuote({ ...card, author: "Other" }, target),
+    false,
+  );
+});
