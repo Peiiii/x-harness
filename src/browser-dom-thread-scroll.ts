@@ -93,13 +93,29 @@ export function scrollThreadPosts({
   )
     return refused;
   const from = scroller.scrollTop;
+  const article = times[0].closest("article");
+  if (
+    !profileScope &&
+    primary.endsWith(`/status/${rootId}`) &&
+    article?.querySelector('[data-testid="twitterArticleReadView"]') &&
+    article.getBoundingClientRect().bottom >
+      Math.min(window.innerHeight, scroller.clientHeight)
+  )
+    article.scrollIntoView({
+      block: "end",
+      inline: "nearest",
+      behavior: "instant",
+    });
   const to = Math.min(
     scroller.scrollHeight - scroller.clientHeight,
-    from +
-      Math.max(
-        1,
-        Math.floor(Math.min(window.innerHeight, scroller.clientHeight) * 0.8),
-      ),
+    Math.max(
+      scroller.scrollTop,
+      from +
+        Math.max(
+          1,
+          Math.floor(Math.min(window.innerHeight, scroller.clientHeight) * 0.8),
+        ),
+    ),
   );
   if (to <= from) return { advanced: false, atTail: true };
   scroller.scrollTop = to;

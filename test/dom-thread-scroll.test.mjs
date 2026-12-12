@@ -18,14 +18,26 @@ function scene(mode = "valid") {
     clientHeight: 500,
     parentElement: null,
   };
-  const article = visible({ parentElement: scroller });
+  const article = visible({
+    parentElement: scroller,
+    querySelector: () => (mode === "long-article" ? {} : null),
+    getBoundingClientRect: () => ({ bottom: 1800 }),
+    scrollIntoView: (options) => {
+      assert.equal(options.block, "end");
+      scroller.scrollTop = 1400;
+    },
+  });
   const time = visible({
     closest: (q) =>
       q === "article"
         ? article
         : {
             getAttribute: () =>
-              mode === "wrong-anchor" ? "/peer/status/999" : args.primary,
+              mode === "wrong-anchor"
+                ? "/peer/status/999"
+                : mode === "long-article"
+                  ? "/peer/status/100"
+                  : args.primary,
           },
   });
   const profile = visible({
@@ -191,4 +203,11 @@ test("AX thread hosts keep the original keyboard advance without a DOM scroll", 
   await browser.act({ operation: "nextPosts" });
   assert.equal(presses, 1);
   assert.equal(scrolls, 0);
+});
+
+test("an exact long Article advances to its visible footer without paging through its body", () => {
+  const f = scene("long-article");
+  const r = f.run(scrollThreadPosts, { ...args, primary: "/peer/status/100" });
+  assert.equal(r.advanced, true);
+  assert.equal(f.scroller.scrollTop, 1400);
 });

@@ -1,3 +1,4 @@
+import { readArticleReplyWindow } from "./article-reply-receipt.js";
 import type { PlatformDependencies } from "./platform-dependencies.js";
 import { publicationTime } from "./publication-time.js";
 import {
@@ -212,19 +213,22 @@ export class PlatformWriting {
         ? { url: action.url, evidenceRef: action.evidenceRef }
         : { url: action.accountURL, evidenceRef: action.accountEvidenceRef };
     const matchesContent = (post: any) => this.matchesContent(post, action);
-    let value =
-      (await this.readVisibleOriginalReceipt(
-        action,
-        receiptPath,
-        receiptTarget,
-        matchesContent,
-      )) ??
-      (await this.#open(
-        receiptTarget,
-        this.receiptQuery(action, observedReceipt, receiptPath),
-      ));
+    let value = await this.readReceiptWindow(
+      action,
+      receiptPath,
+      receiptTarget,
+      matchesContent,
+      observedReceipt,
+    );
     if (context.phase !== "baseline")
       value = await this.readOriginalCandidate(action, value);
+    if (context.phase !== "baseline")
+      value = await readArticleReplyWindow(
+        action,
+        value,
+        this.#readPostComments,
+        matchesContent,
+      );
     let receiptCandidate = this.replyReceiptCandidate(
       action,
       value,
@@ -300,6 +304,18 @@ export class PlatformWriting {
       missing:
         matches.length === 1 ? [] : ["unique-public-submission-unconfirmed"],
     };
+  }
+  private async readReceiptWindow(
+    action: any,
+    path: string[],
+    target: any,
+    matches: (post: any) => boolean,
+    observed: any,
+  ) {
+    return (
+      (await this.readVisibleOriginalReceipt(action, path, target, matches)) ??
+      (await this.#open(target, this.receiptQuery(action, observed, path)))
+    );
   }
   private receiptQuery(
     action: any,
