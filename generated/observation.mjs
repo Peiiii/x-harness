@@ -958,21 +958,22 @@ export const readXObservation = (query) => {
                         parentEvidence,
                         quoteCards: articles.length === 1
                             ? [...articles[0].querySelectorAll('[role="link"][tabindex="0"]')]
-                                .filter(visible)
+                                .filter((card) => visible(card) &&
+                                !card.parentElement?.closest?.('[role="link"][tabindex="0"]'))
                                 .map((card) => ({
                                 text: card.innerText,
                                 links: [...(card.querySelectorAll?.("a[href]") ?? [])]
                                     .filter(visible)
                                     .map((a) => a.getAttribute("href")),
                                 author: (() => {
-                                    const handles = [
-                                        ...new Set([...(card.querySelectorAll?.("span") ?? [])]
-                                            .filter((el) => visible(el) &&
-                                            !el.closest('[data-testid="tweetText"]') &&
-                                            /^@[A-Za-z0-9_]{1,15}$/.test(el.innerText.trim()))
-                                            .map((el) => el.innerText.trim().slice(1))),
-                                    ];
-                                    return handles.length === 1 ? handles[0] : null;
+                                    const handles = new Set([...(card.querySelectorAll?.("span") ?? [])]
+                                        .filter((el) => visible(el) &&
+                                        !el.closest('[data-testid="tweetText"]') &&
+                                        el.closest('[role="link"][tabindex="0"]') ===
+                                            card &&
+                                        /^@[A-Za-z0-9_]{1,15}$/.test(el.innerText.trim()))
+                                        .map((el) => el.innerText.trim().slice(1)));
+                                    return handles.size === 1 ? [...handles][0] : null;
                                 })(),
                                 body: card.querySelector?.('[data-testid="tweetText"]')
                                     ?.innerText,

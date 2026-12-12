@@ -115,16 +115,19 @@ export class DOMNavigation {
     // hit an embedded self-link or image instead of the enclosing quoted source.
     if (command.preferClientNavigation) {
       if (
-        destinations.size !== 1 ||
+        destinations.size > 1 ||
+        (!destinations.size &&
+          typeof this.#tab.playwright.expectNavigation !== "function") ||
         typeof card.press !== "function" ||
         typeof this.#tab.back !== "function"
       )
         throw Error("quote-client-navigation-unavailable");
-      await card.press("Enter");
-      this.#session.quoteClientReturn = {
-        parent: current.result.page,
-        source: [...destinations][0],
-      };
+      if (destinations.size === 1) await card.press("Enter");
+      else
+        await this.#tab.playwright.expectNavigation(() => card.press("Enter"), {
+          waitUntil: "commit",
+          timeoutMs: 5000,
+        });
     } else if (destinations.size === 1)
       await this.#tab.goto([...destinations][0]);
     else
@@ -146,6 +149,11 @@ export class DOMNavigation {
       url === current.result.page
     )
       throw Error("quote-destination-unconfirmed");
+    if (command.preferClientNavigation)
+      this.#session.quoteClientReturn = {
+        parent: current.result.page,
+        source: url,
+      };
     return { url };
   }
   private async handleSearchSources(command: any) {
