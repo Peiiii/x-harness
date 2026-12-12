@@ -8,7 +8,8 @@ function fixture({ enabled = true, unique = true } = {}) {
     activations = 0;
   const submit = {
     waitFor: async () => {},
-    isEnabled: async () => enabled,
+    isEnabled: async () =>
+      typeof enabled === "function" ? enabled() : enabled,
     and: () => ({
       waitFor: async () => {
         throw new Error("host composite selector evaluation deadline");
@@ -68,4 +69,19 @@ test("ambiguous submit remains blocked before activation", async () => {
     /not unique/,
   );
   assert.equal(f.state().activations, 0);
+});
+
+test("visible text submit waits for asynchronous enablement without a composite locator or activation", async () => {
+  let samples = 0;
+  const f = fixture({ enabled: () => ++samples >= 3 });
+  assert.equal(
+    (await f.editing.fillComposer({ text: "synthetic delayed draft" }))
+      .completed,
+    true,
+  );
+  assert.equal(samples, 3);
+  assert.deepEqual(f.state(), {
+    filled: "synthetic delayed draft",
+    activations: 0,
+  });
 });

@@ -917,7 +917,16 @@ export class DOMEditing {
     for (let attempt = 0; attempt < waits; attempt++) {
       try {
         await enabled.waitFor({ state: "visible", timeoutMs: 5000 });
-        if (!(await submit.isEnabled())) throw new Error("提交按钮尚未启用");
+        if (!result.videos?.length) {
+          const deadline = Date.now() + 5000;
+          let samples = 0;
+          while (!(await submit.isEnabled())) {
+            if (Date.now() >= deadline || ++samples >= 51)
+              throw new Error("提交按钮尚未启用");
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+        } else if (!(await submit.isEnabled()))
+          throw new Error("提交按钮尚未启用");
         break;
       } catch (error: any) {
         if (
