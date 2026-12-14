@@ -23,10 +23,18 @@ export function readPosts({
     Array.from<any>(a.querySelectorAll("time")).find(
       (t: any) =>
         visible(t) &&
+        !Array.from<any>(
+          a.querySelectorAll('[data-testid="twitterArticleRichTextView"]'),
+        ).some((body) => body.contains(t)) &&
         /\/status\/\d+(?:$|[/?#])/.test(
           t.closest("a")?.getAttribute("href") ?? "",
         ),
     ) ?? null;
+  const timeId = (time: any) =>
+    time
+      ?.closest("a")
+      ?.getAttribute("href")
+      ?.match(/\/status\/(\d+)/)?.[1] ?? null;
   const all = Array.from<any>(
     document.querySelectorAll<HTMLElement>("article"),
   ).filter(visible);
@@ -222,21 +230,9 @@ export function readPosts({
           },
         }
       : {}),
-    firstRenderedId:
-      firstTime
-        ?.closest("a")
-        ?.getAttribute("href")
-        ?.match(/\/status\/(\d+)/)?.[1] ?? null,
+    firstRenderedId: timeId(firstTime),
     renderedArticles: all.length,
-    renderedIds: all
-      .map(
-        (a) =>
-          primaryTime(a)
-            ?.closest("a")
-            ?.getAttribute("href")
-            ?.match(/\/status\/(\d+)/)?.[1],
-      )
-      .filter(Boolean),
+    renderedIds: all.map((a) => timeId(primaryTime(a))).filter(Boolean),
     viewportScrollTop: document.scrollingElement?.scrollTop,
     atRenderedTail:
       Boolean(document.scrollingElement) &&
