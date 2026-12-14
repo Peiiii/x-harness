@@ -1,5 +1,18 @@
 import type { PlatformDependencies } from "./platform-dependencies.js";
 import { xURL, emptySearch } from "./platform-rules.js";
+function targetPostMissing(query: any, value: any) {
+  if (query.view !== "posts" || !query.targetId) return false;
+  try {
+    if (
+      xURL(value.page).pathname.match(/\/status\/(\d+)$/)?.[1] !==
+      query.targetId
+    )
+      return false;
+  } catch {
+    return false;
+  }
+  return !(value.posts ?? []).some((post: any) => post.id === query.targetId);
+}
 export class PlatformObservation {
   #browser!: PlatformDependencies["browser"];
   #clock!: PlatformDependencies["clock"];
@@ -154,7 +167,9 @@ export class PlatformObservation {
     if (
       atTarget &&
       query.view === "posts" &&
-      (value.needsStateCheck || !value.posts?.length) &&
+      (value.needsStateCheck ||
+        !value.posts?.length ||
+        targetPostMissing(query, value)) &&
       !value.alerts?.length
     )
       value = await this.handleReady(query);
@@ -211,12 +226,17 @@ export class PlatformObservation {
       !value.posts?.length;
     const waitingForList =
       query.view === "posts" && !query.targetId && !value.posts?.length;
+    const waitingForTarget = targetPostMissing(query, value);
     if (
-      (value.needsStateCheck || waitingForOffset || waitingForList) &&
+      (value.needsStateCheck ||
+        waitingForOffset ||
+        waitingForList ||
+        waitingForTarget) &&
       !value.alerts?.length &&
       query.view === "posts"
     ) {
       const page = value.page;
+      const account = value.accountHandle;
       const deadline = Date.now() + 15000;
       for (let attempt = 0; attempt < 4; attempt++) {
         try {
@@ -234,10 +254,20 @@ export class PlatformObservation {
           value = { ...value, needsStateCheck: true };
           break;
         }
+        if (waitingForTarget && value.accountHandle !== account) {
+          value = {
+            ...value,
+            needsStateCheck: true,
+            missing: [...(value.missing ?? []), "account-changed-during-read"],
+          };
+          break;
+        }
         if (
-          !waitingForList ||
-          value.posts?.length ||
-          value.loading !== true ||
+          (waitingForTarget
+            ? !targetPostMissing(query, value)
+            : !waitingForList ||
+              value.posts?.length ||
+              value.loading !== true) ||
           value.alerts?.length ||
           value.loadError ||
           Date.now() >= deadline
@@ -246,6 +276,12 @@ export class PlatformObservation {
       }
       if (waitingForList && !query.offset && !value.posts?.length)
         value = { ...value, needsStateCheck: true };
+      if (waitingForTarget && targetPostMissing(query, value))
+        value = {
+          ...value,
+          needsStateCheck: true,
+          missing: [...(value.missing ?? []), "target-post-unobserved"],
+        };
     }
     return value;
   }

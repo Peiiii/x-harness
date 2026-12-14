@@ -864,7 +864,20 @@ export class PlatformWriting {
       value.alerts?.length ||
       !(value.posts ?? []).some((p: any) => p.id === action.postId)
     )
-      throw new Error("回复主帖身份未核实");
+      throw new Error(
+        "回复主帖身份未核实: " +
+          JSON.stringify({
+            targetId: action.postId,
+            page: value.page,
+            accountHandle: value.accountHandle,
+            postIds: (value.posts ?? [])
+              .slice(0, 8)
+              .map((post: any) => post.id),
+            needsStateCheck: value.needsStateCheck,
+            alerts: value.alerts,
+            missing: value.missing,
+          }),
+      );
     await this.#browser.act({ operation: "openReply", postId: action.postId });
     return this.handleCompose(action);
   }
