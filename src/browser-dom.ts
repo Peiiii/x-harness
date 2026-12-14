@@ -158,6 +158,13 @@ export class DOMXBrowser {
     if (query.view === "composer") {
       const observedParentId = raw.replyToId;
       const binding = this.#session.replyBinding;
+      const bodyPreviews = (raw.replyQuotes ?? []).filter(
+        (quote: string) =>
+          typeof quote === "string" &&
+          quote.length >= 30 &&
+          (binding?.body?.startsWith(quote.slice(0, 80)) ||
+            matchesReplyBodyPreview(quote, binding?.body)),
+      );
       const replyComposer =
         binding &&
         (!observedParentId || observedParentId === binding.postId) &&
@@ -191,11 +198,8 @@ export class DOMXBrowser {
         result.replyContexts?.length === 1 &&
         (result.replyContexts[0].includes(this.#session.replyBinding.body) ||
           matchesArticleReplyPreview(result.replyContexts[0], binding) ||
-          (result.replyQuotes?.length === 1 &&
-            result.replyQuotes[0].length >= 80 &&
-            this.#session.replyBinding.body.startsWith(
-              result.replyQuotes[0],
-            ))) &&
+          (bodyPreviews.length === 1 &&
+            matchesReplyBodyPreview(bodyPreviews[0], binding.body))) &&
         new RegExp(`回复 @${binding.author}(?:$|[\\s,，、])`, "i").test(
           result.replyContexts[0],
         )
@@ -303,4 +307,42 @@ export function createDOMXBrowser(
   ...args: ConstructorParameters<typeof DOMXBrowser>
 ): any {
   return new DOMXBrowser(...args);
+}
+
+// Dialogs shorten inline status links and can also contain a separate quoted post.
+function matchesReplyBodyPreview(preview: string, source: string): boolean {
+  if (
+    typeof preview !== "string" ||
+    typeof source !== "string" ||
+    preview.length < 80
+  )
+    return false;
+  if (source.startsWith(preview)) return true;
+  const links =
+    /(?<![\w./-])(?:https?:\/\/)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/(?:status\/\d+|sta…)/g;
+  const expected = Array.from(source.matchAll(links), (match) => match[0]);
+  const visible = Array.from(preview.matchAll(links), (match) => match[0]);
+  if (
+    !expected.length ||
+    expected.length !== visible.length ||
+    !visible.some((link) => link.endsWith("…")) ||
+    expected.some((link) => link.endsWith("…"))
+  )
+    return false;
+  const canonical = (link: string) =>
+    link.replace(/^https?:\/\//, "").toLowerCase();
+  if (
+    !visible.every((link, index) =>
+      link.endsWith("…")
+        ? canonical(expected[index]).startsWith(canonical(link).slice(0, -1))
+        : canonical(expected[index]) === canonical(link),
+    )
+  )
+    return false;
+  const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
+  const body = normalize(source.replace(links, "\u0000"));
+  return (
+    body.replaceAll("\u0000", "").length >= 80 &&
+    normalize(preview.replace(links, "\u0000")) === body
+  );
 }

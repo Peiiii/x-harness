@@ -1,0 +1,16 @@
+# Reply binding with clipped inline status links
+
+flow: bugfix; risk: L3; stage: validation; retrospective_state: pending.
+
+A real pre-submit diagnostic has one empty active editor and the correct reply recipient. The long parent contains an inline status URL rendered in the dialog as x.com/Peer/sta… plus a separate nested quote. The source body is complete; the preview differs only in that URL. Existing binding requires the whole source body in innerText or a single prefix quote, so it returns a missing parent instead of preparing the authorized reply. No submission started.
+
+Keep source navigation, explicit parent-ID mismatch rejection, unique active editor/dialog, Reply-only control, exact recipient and final pre-submit recheck. In the existing DOM body-preview fallback, require exactly one matching quote among visible quotes. Preserve the existing substantial-prefix case. For clipped status links require complete equality of all normalized non-link text (at least 80 characters), the same number and order of observed status links, and every visible full link or clipped prefix matching the complete bound source URL. Only X/Twitter status links qualify, not arbitrary ellipsis or generic text shortening. A second matching preview remains ambiguous.
+
+Do not infer a target from cached sourcePost alone, replace the final submit guard, clear another draft or loosen account/refusal gates. No new public API, runtime mode, business policy or network request. The helper stays private in the existing DOM owner.
+
+REPLY-LINK-01: synthetic full platform DOM prepare/fill/submit reproduces the old refusal and passes once with nested quote + clipped inline link. REPLY-LINK-02: changed non-link body, wrong URL prefix/full target, duplicate matching previews, wrong explicit parent/recipient and final mutation still refuse before activation. REPLY-LINK-03: types/build/format/maintainability and adjacent composer/submission/quote regressions pass. REPLY-LINK-04: freeze the verified local SDK and adopt through the existing consumer owner; recover only a proven pre-submit blocked original, then observe the original natural queue and public receipt. Never replay an unknown effect or send an acceptance prompt.
+
+Design review: approved narrow observed-text matching repair; full non-link equality is stricter than accepting a short prefix, and the original navigation/recipient/activation gates remain authoritative. Local adoption can unblock the current authorized task without waiting for an npm release; publication follows the repository maintenance cadence.
+
+
+Implementation review: no open finding. Existing ambiguous-prefix regression caught an overly broad first attempt; candidate ambiguity is still counted at the existing substantial prefix boundary, while only one strong full/prefix preview can establish binding. The asynchronous pre-submit body mutation is also covered. Old synthetic case and captured-state replay both refuse before fill; repaired captured-state replay submits once into its isolated fixture. Real diagnostics stay in the private consumer workspace, not this repository. 69 targeted composer/quote/parent tests and all 1746 fast regressions pass; build, maintainability, focused formatting and contract/CLI types pass. Runtime adoption and public business recovery remain pending.

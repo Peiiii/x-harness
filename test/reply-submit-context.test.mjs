@@ -343,3 +343,77 @@ for (const [name, change] of [
     assert.ok(r.error);
     assert.equal(r.submits, 0);
   });
+
+const linkBody =
+  "A concrete engineering account with measurable outcomes and enough original detail to identify this exact parent. ".repeat(
+    2,
+  ) +
+  "Read https://x.com/Peer/status/456 before applying the same review process to a different production system.";
+const clippedBody = linkBody.replace(
+  "https://x.com/Peer/status/456",
+  "x.com/Peer/sta…",
+);
+const clippedDialog = {
+  replyToId: null,
+  replyQuotes: [clippedBody, "A separate nested quote"],
+  replyContexts: [clippedBody + "\n引用 Another @Else\n回复 @Peer"],
+};
+
+test("a long parent with a clipped inline status link binds only its own quote among nested quotes", async () => {
+  const r = await submitThroughDOM({
+    sourcePost: { body: linkBody },
+    mutate: (raw) => Object.assign(raw, clippedDialog),
+  });
+  assert.equal(r.error, undefined, r.error?.message);
+  assert.equal(r.submits, 1);
+});
+for (const [name, change] of [
+  [
+    "changed non-link suffix",
+    (d) => (d.replyQuotes[0] += " Changed assertion"),
+  ],
+  [
+    "wrong clipped author",
+    (d) =>
+      (d.replyQuotes[0] = d.replyQuotes[0].replace(
+        "x.com/Peer/sta…",
+        "x.com/Other/sta…",
+      )),
+  ],
+  [
+    "wrong complete URL",
+    (d) =>
+      (d.replyQuotes[0] = d.replyQuotes[0].replace(
+        "x.com/Peer/sta…",
+        "https://x.com/Peer/status/999",
+      )),
+  ],
+  ["duplicate matching body", (d) => d.replyQuotes.push(d.replyQuotes[0])],
+  ["wrong explicit parent", (d) => (d.replyToId = "999")],
+  [
+    "wrong recipient",
+    (d) => (d.replyContexts = [clippedBody + "\n回复 @Other"]),
+  ],
+])
+  test("clipped-link reply rejects " + name, async () => {
+    const dialog = structuredClone(clippedDialog);
+    change(dialog);
+    const r = await submitThroughDOM({
+      sourcePost: { body: linkBody },
+      mutate: (raw) => Object.assign(raw, dialog),
+    });
+    assert.ok(r.error);
+    assert.equal(r.submits, 0);
+  });
+
+test("clipped-link reply rechecks the body at the async authorization boundary", async () => {
+  const r = await submitThroughDOM({
+    sourcePost: { body: linkBody },
+    mutate: (raw) => Object.assign(raw, structuredClone(clippedDialog)),
+    beforeSubmit: (raw) => {
+      raw.replyQuotes[0] += " Changed assertion";
+    },
+  });
+  assert.match(r.error?.message, /reply-submit-context-unconfirmed/);
+  assert.equal(r.submits, 0);
+});
