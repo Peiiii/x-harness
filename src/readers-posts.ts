@@ -19,13 +19,15 @@ export function readPosts({
   if (targetId && !/^\d+$/.test(targetId))
     throw new Error("targetId必须是数字公开ID");
   const visible = (el: any) => el.getClientRects().length > 0;
+  const outsideBody = (a: any, el: any) =>
+    !Array.from<any>(
+      a.querySelectorAll('[data-testid="twitterArticleRichTextView"]'),
+    ).some((body) => body.contains(el));
   const primaryTime = (a: any) =>
     Array.from<any>(a.querySelectorAll("time")).find(
       (t: any) =>
         visible(t) &&
-        !Array.from<any>(
-          a.querySelectorAll('[data-testid="twitterArticleRichTextView"]'),
-        ).some((body) => body.contains(t)) &&
+        outsideBody(a, t) &&
         /\/status\/\d+(?:$|[/?#])/.test(
           t.closest("a")?.getAttribute("href") ?? "",
         ),
@@ -58,7 +60,7 @@ export function readPosts({
       ),
     ];
     const buttons = Array.from<any>(a.querySelectorAll("button"))
-      .filter(visible)
+      .filter((b) => visible(b) && outsideBody(a, b))
       .map((b: any) => ({
         label: b.getAttribute("aria-label") || b.innerText,
         disabled: b.hasAttribute("disabled"),

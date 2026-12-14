@@ -32,6 +32,11 @@ export function composerFixture({
         ["main", "button", "a", "img", "video", "textarea", "input"].includes(s)
       )
         return node.tagName.toLowerCase() === s;
+      if (s === 'button:not([data-testid="twitterArticleRichTextView"] button)')
+        return (
+          node.tagName === "BUTTON" &&
+          !node.closest('[data-testid="twitterArticleRichTextView"]')
+        );
       if (s === "a[href]")
         return node.tagName === "A" && node.attrs.href != null;
       const attr = s.match(/^(?:a)?\[([^=\]]+)=([\s\S]+)\]$/);
@@ -202,6 +207,18 @@ export function composerFixture({
   class Locator {
     constructor(get) {
       this.get = get;
+    }
+    locator(selector) {
+      return new Locator(() =>
+        this.get()
+          .flatMap(descendants)
+          .filter((node) => match(node, selector)),
+      );
+    }
+    and(other) {
+      return new Locator(() =>
+        this.get().filter((node) => other.get().includes(node)),
+      );
     }
     count() {
       return Promise.resolve(this.get().length);

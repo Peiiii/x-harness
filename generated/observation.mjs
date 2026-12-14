@@ -83,8 +83,9 @@ export const readXObservation = (query) => {
         if (targetId && !/^\d+$/.test(targetId))
             throw new Error("targetId必须是数字公开ID");
         const visible = (el) => el.getClientRects().length > 0;
+        const outsideBody = (a, el) => !Array.from(a.querySelectorAll('[data-testid="twitterArticleRichTextView"]')).some((body) => body.contains(el));
         const primaryTime = (a) => Array.from(a.querySelectorAll("time")).find((t) => visible(t) &&
-            !Array.from(a.querySelectorAll('[data-testid="twitterArticleRichTextView"]')).some((body) => body.contains(t)) &&
+            outsideBody(a, t) &&
             /\/status\/\d+(?:$|[/?#])/.test(t.closest("a")?.getAttribute("href") ?? "")) ?? null;
         const timeId = (time) => time
             ?.closest("a")
@@ -107,7 +108,7 @@ export const readXObservation = (query) => {
                     .map((l) => l.getAttribute("href"))),
             ];
             const buttons = Array.from(a.querySelectorAll("button"))
-                .filter(visible)
+                .filter((b) => visible(b) && outsideBody(a, b))
                 .map((b) => ({
                 label: b.getAttribute("aria-label") || b.innerText,
                 disabled: b.hasAttribute("disabled"),

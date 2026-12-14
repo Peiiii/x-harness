@@ -14,7 +14,13 @@ export async function replyControl(article: any, post: any, unique: any) {
         `^[\\d,.]+(?:[kKmM万亿])?\\s+${counted[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
       )
     : names[0].label;
-  const controls = article.getByRole("button", { name, exact: true });
+  const controls = article
+    .getByRole("button", { name, exact: true })
+    .and(
+      article.locator(
+        'button:not([data-testid="twitterArticleRichTextView"] button)',
+      ),
+    );
   if (names.length > 1) {
     const count = await controls.count();
     if (!count || count > names.length) throw new Error("回复控件不唯一");

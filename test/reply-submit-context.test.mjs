@@ -149,6 +149,12 @@ async function submitThroughDOM({
   };
   mutate(raw);
   const locator = {
+    locator() {
+      return this;
+    },
+    and() {
+      return this;
+    },
     count: async () => 1,
     filter() {
       return this;

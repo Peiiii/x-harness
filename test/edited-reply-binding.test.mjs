@@ -4,7 +4,7 @@ import { DOMEditing } from "../dist/browser-dom-editing.js";
 import { DOMNavigation } from "../dist/browser-dom-navigation.js";
 
 function fixture(primary, observedLabel = "Reply", currentLabel = "Reply") {
-  const button = {};
+  const button = { and: () => button };
   const adapter = new DOMEditing({
     session: {
       current: {
@@ -20,6 +20,7 @@ function fixture(primary, observedLabel = "Reply", currentLabel = "Reply") {
         assert.equal(has, `a[href=${JSON.stringify(primary)}]`);
         assert.equal(visible, true);
         return {
+          locator: () => ({}),
           getByRole: (role, options) => {
             assert.equal(role, "button");
             assert.equal(options.exact, true);

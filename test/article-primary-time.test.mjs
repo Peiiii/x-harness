@@ -11,18 +11,27 @@ function observe(withRoot = true) {
   });
   const embedded = makeTime("/embedded/status/999"),
     root = makeTime("/writer/status/123");
-  const body = { contains: (el) => el === embedded };
+  const makeButton = (label) => ({
+    getClientRects: () => [1],
+    getAttribute: () => label,
+    hasAttribute: () => false,
+  });
+  const embeddedButton = makeButton("900 回复。回复"),
+    rootButton = makeButton("24 回复。回复");
+  const body = { contains: (el) => el === embedded || el === embeddedButton };
   const article = {
     innerText: "Synthetic long article with an embedded post",
     getClientRects: () => [1],
     querySelectorAll: (q) =>
-      q === "time"
-        ? withRoot
-          ? [embedded, root]
-          : [embedded]
-        : q === '[data-testid="twitterArticleRichTextView"]'
-          ? [body]
-          : [],
+      q === "button"
+        ? [embeddedButton, rootButton]
+        : q === "time"
+          ? withRoot
+            ? [embedded, root]
+            : [embedded]
+          : q === '[data-testid="twitterArticleRichTextView"]'
+            ? [body]
+            : [],
   };
   return vm.runInNewContext(`(${readPosts.toString()})({targetId:"123"})`, {
     document: {
@@ -45,4 +54,11 @@ test("an embedded timestamp alone cannot establish the original Article identity
   const value = observe(false);
   assert.equal(value.posts.length, 0);
   assert.equal(value.firstRenderedId, null);
+});
+
+test("embedded Article reply controls do not belong to the original post toolbar", () => {
+  assert.deepEqual(
+    [...observe().posts[0].buttons].map((b) => b.label),
+    ["24 回复。回复"],
+  );
 });
