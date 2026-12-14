@@ -153,7 +153,10 @@ export function readXSurface({
                 visible(el) && !el.closest?.('[role="link"][tabindex="0"]'),
             )
           : [];
-      const texts = unquoted('[data-testid="tweetText"]');
+      const texts = unquoted('[data-testid="tweetText"]').filter(
+        (el: any) =>
+          !el.closest?.('[data-testid="twitterArticleRichTextView"]'),
+      );
       const articleViews = unquoted('[data-testid="twitterArticleReadView"]');
       const articleBody = (() => {
         if (articleViews.length !== 1 || texts.length) return null;

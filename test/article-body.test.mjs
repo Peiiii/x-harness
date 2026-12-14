@@ -42,7 +42,17 @@ function readArticle(options = {}) {
       : q === '[data-testid="tweetText"]'
         ? options.mixed
           ? [element("Preview")]
-          : []
+          : options.embeddedTexts
+            ? [
+                {
+                  ...element("Embedded tweet"),
+                  closest: (selector) =>
+                    selector === '[data-testid="twitterArticleRichTextView"]'
+                      ? {}
+                      : null,
+                },
+              ]
+            : []
         : q === '[data-testid="twitterArticleReadView"]'
           ? options.preview
             ? []
@@ -105,4 +115,10 @@ test("only a complete exact unquoted Article carries its title into reply bindin
       readArticle({ metadata: true, [boundary]: true }).articleTitle,
       undefined,
     );
+});
+
+test("embedded tweet text inside a complete Article does not invalidate its root body or title", () => {
+  const post = readArticle({ embeddedTexts: true, metadata: true });
+  assert.equal(post.articleTitle, "Synthetic engineering notes");
+  assert.match(post.body, /First paragraph/);
 });

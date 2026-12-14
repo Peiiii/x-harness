@@ -896,7 +896,7 @@ export const readXObservation = (query) => {
                 const unquoted = (selector) => articles.length === 1
                     ? [...articles[0].querySelectorAll(selector)].filter((el) => visible(el) && !el.closest?.('[role="link"][tabindex="0"]'))
                     : [];
-                const texts = unquoted('[data-testid="tweetText"]');
+                const texts = unquoted('[data-testid="tweetText"]').filter((el) => !el.closest?.('[data-testid="twitterArticleRichTextView"]'));
                 const articleViews = unquoted('[data-testid="twitterArticleReadView"]');
                 const articleBody = (() => {
                     if (articleViews.length !== 1 || texts.length)
