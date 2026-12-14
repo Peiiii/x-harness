@@ -309,7 +309,7 @@ export function createDOMXBrowser(
   return new DOMXBrowser(...args);
 }
 
-// Dialogs shorten inline status links and can also contain a separate quoted post.
+// Dialogs shorten links and can also contain a separate quoted post.
 function matchesReplyBodyPreview(preview: string, source: string): boolean {
   if (
     typeof preview !== "string" ||
@@ -317,7 +317,8 @@ function matchesReplyBodyPreview(preview: string, source: string): boolean {
     preview.length < 80
   )
     return false;
-  if (source.startsWith(preview)) return true;
+  if (source.startsWith(preview) || matchesTerminalLinkPreview(preview, source))
+    return true;
   const links =
     /(?<![\w./-])(?:https?:\/\/)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/(?:status\/\d+|sta…)/g;
   const expected = Array.from(source.matchAll(links), (match) => match[0]);
@@ -344,5 +345,30 @@ function matchesReplyBodyPreview(preview: string, source: string): boolean {
   return (
     body.replaceAll("\u0000", "").length >= 80 &&
     normalize(preview.replace(links, "\u0000")) === body
+  );
+}
+
+function matchesTerminalLinkPreview(preview: string, source: string): boolean {
+  const terminalURL =
+    /(?<![\w./-])(?:https?:\/\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}\/[^\s…]+(?:…)?$/u;
+  const expected = source.match(terminalURL);
+  const visible = preview.match(terminalURL);
+  if (
+    !expected ||
+    !visible ||
+    expected[0].endsWith("…") ||
+    !visible[0].endsWith("…")
+  )
+    return false;
+  const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
+  const body = normalize(source.slice(0, expected.index));
+  if (body.length < 60 || normalize(preview.slice(0, visible.index)) !== body)
+    return false;
+  const full = expected[0].replace(/^https?:\/\//, "");
+  const prefix = visible[0].slice(0, -1).replace(/^https?:\/\//, "");
+  return (
+    prefix.length >= 20 &&
+    prefix.slice(prefix.indexOf("/") + 1).length >= 4 &&
+    full.startsWith(prefix)
   );
 }

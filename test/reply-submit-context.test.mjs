@@ -417,3 +417,94 @@ test("clipped-link reply rechecks the body at the async authorization boundary",
   assert.match(r.error?.message, /reply-submit-context-unconfirmed/);
   assert.equal(r.submits, 0);
 });
+
+const terminalLinkText =
+  "The model weights and inference kernel are now available on our community page for reproducible local evaluation. ";
+const terminalLinkBody =
+  terminalLinkText + "huggingface.co/sample-inference-lab/model-flash-weights";
+const terminalLinkPreview = terminalLinkText + "huggingface.co/sample-inferen…";
+const terminalDialog = {
+  replyToId: null,
+  replyQuotes: [terminalLinkPreview],
+  replyContexts: [terminalLinkPreview + "\n回复 @Peer 和 @Community"],
+};
+test("a terminal clipped external URL preserves exact source text and binds the parent", async () => {
+  const r = await submitThroughDOM({
+    sourcePost: { body: terminalLinkBody },
+    mutate: (raw) => Object.assign(raw, structuredClone(terminalDialog)),
+  });
+  assert.equal(r.error, undefined, r.error?.message);
+  assert.equal(r.submits, 1);
+});
+for (const [name, change] of [
+  [
+    "changed non-link text",
+    (d) =>
+      (d.replyQuotes[0] = d.replyQuotes[0].replace(
+        "model weights",
+        "other resources",
+      )),
+  ],
+  [
+    "wrong visible domain",
+    (d) =>
+      (d.replyQuotes[0] = d.replyQuotes[0].replace(
+        "huggingface.co",
+        "unrelated.example",
+      )),
+  ],
+  [
+    "wrong visible path",
+    (d) =>
+      (d.replyQuotes[0] = d.replyQuotes[0].replace(
+        "sample-inferen",
+        "different-path",
+      )),
+  ],
+  [
+    "ellipsis outside a URL",
+    (d) => (d.replyQuotes[0] = terminalLinkText + "Some ordinary sentence…"),
+  ],
+  [
+    "short domain-only URL",
+    (d) => (d.replyQuotes[0] = terminalLinkText + "huggingface.co/…"),
+  ],
+  ["another suffix after URL", (d) => (d.replyQuotes[0] += " A new claim")],
+  ["duplicate body preview", (d) => d.replyQuotes.push(d.replyQuotes[0])],
+  ["wrong explicit parent", (d) => (d.replyToId = "999")],
+  [
+    "wrong recipient",
+    (d) => (d.replyContexts = [terminalLinkPreview + "\n回复 @Other"]),
+  ],
+])
+  test("terminal link binding refuses " + name, async () => {
+    const d = structuredClone(terminalDialog);
+    change(d);
+    const r = await submitThroughDOM({
+      sourcePost: { body: terminalLinkBody },
+      mutate: (raw) => Object.assign(raw, d),
+    });
+    assert.ok(r.error);
+    assert.equal(r.submits, 0);
+  });
+test("terminal link binding refuses an unobserved source suffix", async () => {
+  const r = await submitThroughDOM({
+    sourcePost: { body: terminalLinkBody + " Different claim" },
+    mutate: (raw) => Object.assign(raw, structuredClone(terminalDialog)),
+  });
+  assert.ok(r.error);
+  assert.equal(r.submits, 0);
+});
+test("terminal link binding rechecks non-link text after async authorization", async () => {
+  const r = await submitThroughDOM({
+    sourcePost: { body: terminalLinkBody },
+    mutate: (raw) => Object.assign(raw, structuredClone(terminalDialog)),
+    beforeSubmit: (raw) =>
+      (raw.replyQuotes[0] = raw.replyQuotes[0].replace(
+        "model weights",
+        "other resources",
+      )),
+  });
+  assert.match(r.error?.message, /reply-submit-context-unconfirmed/);
+  assert.equal(r.submits, 0);
+});
