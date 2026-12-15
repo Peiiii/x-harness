@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { readXSurface } from "../dist/diagnostics.js";
+const { readXSurface } = await import(
+  process.env.X_READ_SURFACE_TEST_MODULE ?? "../dist/diagnostics.js"
+);
 import { fixture, NOW } from "./fixtures.mjs";
 
 const reviewed =
@@ -13,6 +15,9 @@ function observation({
   protocol = "http://",
   surface = false,
   clipped = true,
+  ellipsisAriaHidden = true,
+  composer = false,
+  suffix = "",
 } = {}) {
   class Element {
     constructor(tagName, children = [], attrs = {}) {
@@ -40,9 +45,10 @@ function observation({
         (child) => child.nodeType === 1,
       );
       return descendants.flatMap((child) => [
-        ...(selector === 'span[aria-hidden="true"]' &&
-        child.tagName === "SPAN" &&
-        child.attrs["aria-hidden"] === "true"
+        ...((selector === "span" ||
+          (selector === 'span[aria-hidden="true"]' &&
+            child.attrs["aria-hidden"] === "true")) &&
+        child.tagName === "SPAN"
           ? [child]
           : []),
         ...child.querySelectorAll(selector),
@@ -59,7 +65,10 @@ function observation({
           span(protocol, "0"),
           text("github.com/example/pro"),
           hiddenTail ? span(tail, "0") : text(tail),
-          span("…", "1"),
+          new Element("SPAN", [text("…")], {
+            ...(ellipsisAriaHidden ? { "aria-hidden": "true" } : {}),
+            opacity: "1",
+          }),
         ]
       : [span(protocol, "0"), text("github.com/example/pro" + tail)],
     { href },
@@ -67,6 +76,7 @@ function observation({
   const body = new Element("DIV", [
     text("Specific reviewed description.\n\n项目地址："),
     link,
+    text(suffix),
   ]);
   const primary = new Element("A", [], { href: "/Pei/status/123" });
   const article = new Element("ARTICLE");
@@ -76,19 +86,32 @@ function observation({
       : selector === '[data-testid="tweetText"]'
         ? [body]
         : [];
+  const dialog = new Element("DIV");
+  dialog.innerText = reviewed + suffix + "\n回复 @Peer";
+  dialog.querySelectorAll = (selector) =>
+    selector === '[data-testid="tweetText"]' ? [body] : [];
   const context = vm.createContext({
     location: { href: "https://x.com/Pei/status/123" },
     getComputedStyle: (el) => ({ opacity: el.attrs.opacity ?? "1" }),
     document: {
-      querySelectorAll: (selector) => (selector === "article" ? [article] : []),
+      querySelectorAll: (selector) =>
+        selector === "article"
+          ? [article]
+          : selector === '[role="dialog"]' && composer
+            ? [dialog]
+            : [],
     },
-    input: {
-      view: "posts",
-      posts: [{ id: "123", primary: "/Pei/status/123" }],
-    },
+    input: composer
+      ? { view: "composer" }
+      : {
+          view: "posts",
+          posts: [{ id: "123", primary: "/Pei/status/123" }],
+        },
   });
   vm.runInContext(`var read = ${readXSurface.toString()}`, context);
-  const result = vm.runInContext("read(input)", context).bodies[0];
+  const observed = vm.runInContext("read(input)", context);
+  if (composer) return observed.replyQuotes[0];
+  const result = observed.bodies[0];
   return surface ? result : result.body;
 }
 
@@ -216,3 +239,47 @@ for (const [name, change, status] of [
     assert.equal(result.status, status);
     assert.equal(f.writes.length, 0);
   });
+
+for (const protocol of ["http://", "https://"])
+  test(
+    "observed hidden URL tail survives an unlabelled visible ellipsis: " +
+      protocol,
+    () => {
+      assert.equal(
+        observation({ protocol, ellipsisAriaHidden: false }),
+        reviewed,
+      );
+    },
+  );
+
+test("reply quote canonicalization retains an external URL between unchanged paragraphs", () => {
+  const suffix =
+    "\n\nAn independent reviewed paragraph after the same external URL.";
+  assert.equal(
+    observation({ composer: true, ellipsisAriaHidden: false, suffix }),
+    reviewed + suffix,
+  );
+  assert.equal(
+    observation({
+      composer: true,
+      ellipsisAriaHidden: false,
+      suffix,
+      tail: "different",
+    }),
+    reviewed.replace("project", "prodifferent") + suffix,
+  );
+});
+
+test("unlabelled ellipsis still requires the t.co anchor and hidden complete tail", () => {
+  assert.equal(
+    observation({
+      ellipsisAriaHidden: false,
+      href: "https://other.example/link",
+    }),
+    reviewed.replace("project", "pro…"),
+  );
+  assert.equal(
+    observation({ ellipsisAriaHidden: false, hiddenTail: false }),
+    reviewed + "…",
+  );
+});
