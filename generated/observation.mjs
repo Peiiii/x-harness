@@ -823,7 +823,7 @@ export const readXObservation = (query) => {
                             []);
                         const invisible = hidden.filter((el) => getComputedStyle(el).opacity === "0" && Boolean(el.textContent));
                         const protocol = invisible.find((el) => /^https?:\/\/$/.test(el.textContent ?? ""));
-                        const ellipsis = hidden.at(-1);
+                        const ellipsis = Array.from(node.querySelectorAll?.("span") ?? []).at(-1);
                         const shortURL = node.textContent?.match(/^https?:\/\/[^\s…]+$/)?.[0];
                         if (preserveProtocol &&
                             protocol &&
