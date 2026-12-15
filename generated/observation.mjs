@@ -814,11 +814,12 @@ export const readXObservation = (query) => {
                     node.getAttribute("aria-hidden") === "true" &&
                     getComputedStyle(node).opacity === "0")
                     return "";
-                if (node.tagName === "A") {
+                if (node.nodeType === 1) {
                     const href = node.getAttribute("href") ?? "";
                     if (/^\/\w{1,15}\/status\/\d+$/.test(href))
                         return `https://x.com${href}`;
-                    if (/^https:\/\/t\.co\/[A-Za-z0-9]+$/.test(href)) {
+                    const inert = !href && node.closest?.("a") === null;
+                    if (/^https:\/\/t\.co\/[A-Za-z0-9]+$/.test(href) || inert) {
                         const hidden = Array.from(node.querySelectorAll?.('span[aria-hidden="true"]') ??
                             []);
                         const invisible = hidden.filter((el) => getComputedStyle(el).opacity === "0" && Boolean(el.textContent));

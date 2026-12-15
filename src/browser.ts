@@ -24,11 +24,12 @@ export function readXSurface({
         getComputedStyle(node as Element).opacity === "0"
       )
         return "";
-      if ((node as Element).tagName === "A") {
+      if (node.nodeType === 1) {
         const href = (node as Element).getAttribute("href") ?? "";
         if (/^\/\w{1,15}\/status\/\d+$/.test(href))
           return `https://x.com${href}`;
-        if (/^https:\/\/t\.co\/[A-Za-z0-9]+$/.test(href)) {
+        const inert = !href && (node as Element).closest?.("a") === null;
+        if (/^https:\/\/t\.co\/[A-Za-z0-9]+$/.test(href) || inert) {
           const hidden = Array.from(
             (node as Element).querySelectorAll?.('span[aria-hidden="true"]') ??
               [],

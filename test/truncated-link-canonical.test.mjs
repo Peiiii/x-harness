@@ -18,6 +18,8 @@ function observation({
   ellipsisAriaHidden = true,
   composer = false,
   suffix = "",
+  linkTag = "A",
+  enclosingHref,
 } = {}) {
   class Element {
     constructor(tagName, children = [], attrs = {}) {
@@ -27,6 +29,8 @@ function observation({
         attrs,
         nodeType: 1,
       });
+      for (const child of children)
+        if (child.nodeType === 1) child.parentElement = this;
     }
     get textContent() {
       return this.childNodes.map((child) => child.textContent).join("");
@@ -37,7 +41,9 @@ function observation({
     getClientRects() {
       return [1];
     }
-    closest() {
+    closest(selector) {
+      for (let node = this; node; node = node.parentElement)
+        if (selector === "a" && node.tagName === "A") return node;
       return null;
     }
     querySelectorAll(selector) {
@@ -59,7 +65,7 @@ function observation({
   const span = (value, opacity) =>
     new Element("SPAN", [text(value)], { "aria-hidden": "true", opacity });
   const link = new Element(
-    "A",
+    linkTag,
     clipped
       ? [
           span(protocol, "0"),
@@ -75,7 +81,7 @@ function observation({
   );
   const body = new Element("DIV", [
     text("Specific reviewed description.\n\n项目地址："),
-    link,
+    enclosingHref ? new Element("A", [link], { href: enclosingHref }) : link,
     text(suffix),
   ]);
   const primary = new Element("A", [], { href: "/Pei/status/123" });
@@ -281,5 +287,35 @@ test("unlabelled ellipsis still requires the t.co anchor and hidden complete tai
   assert.equal(
     observation({ ellipsisAriaHidden: false, hiddenTail: false }),
     reviewed + "…",
+  );
+});
+
+for (const ellipsisAriaHidden of [true, false])
+  test(
+    "inert reply preview preserves an observed clipped URL: labelled=" +
+      ellipsisAriaHidden,
+    () => {
+      const suffix = "\n\nA distinct reviewed sentence after the URL.";
+      assert.equal(
+        observation({
+          composer: true,
+          linkTag: "SPAN",
+          href: "",
+          ellipsisAriaHidden,
+          suffix,
+        }),
+        reviewed + suffix,
+      );
+    },
+  );
+test("an inert wrapper inside an unrelated anchor cannot reinterpret its destination", () => {
+  assert.equal(
+    observation({
+      composer: true,
+      linkTag: "SPAN",
+      href: "",
+      enclosingHref: "https://unrelated.example/link",
+    }),
+    reviewed.replace("project", "pro…"),
   );
 });
