@@ -583,3 +583,91 @@ for (const [name, mutate] of [
     assert.ok(result.error);
     assert.equal(result.submits, 0);
   });
+
+const compactArticleTitle = "A practical engineering review";
+const compactArticleBody =
+  compactArticleTitle +
+  "\n\n" +
+  "Start with a measurable original feature and identify its users before implementation. Verify each retained observation and preserve its exact meaning across iterations.";
+const compactArticlePrefix = compactArticleBody.slice(0, 100);
+const compactArticleDialog = {
+  replyToId: null,
+  replyQuotes: ["An independent caption for this long article."],
+  replyContexts: [
+    "Writer @Peer\n Article\n" + compactArticlePrefix + "...\n回复 @Peer",
+  ],
+};
+test("an observed Article binds its complete substantial card excerpt shorter than 120 characters", async () => {
+  const r = await submitThroughDOM({
+    sourcePost: { body: compactArticleBody, articleTitle: compactArticleTitle },
+    mutate: (raw) => Object.assign(raw, structuredClone(compactArticleDialog)),
+  });
+  assert.equal(r.error, undefined, r.error?.message);
+  assert.equal(r.submits, 1);
+});
+for (const [name, change] of [
+  [
+    "changed excerpt",
+    (d) => {
+      d.replyContexts[0] = d.replyContexts[0].replace(
+        "measurable",
+        "unrelated",
+      );
+    },
+  ],
+  [
+    "missing card marker",
+    (d) => {
+      d.replyContexts[0] = d.replyContexts[0].replace(
+        " Article\n",
+        "Ordinary text\n",
+      );
+    },
+  ],
+  [
+    "missing clipping marker",
+    (d) => {
+      d.replyContexts[0] = d.replyContexts[0].replace("...", "");
+    },
+  ],
+  [
+    "short title and body",
+    (d) => {
+      d.replyContexts[0] =
+        "Article\n" + compactArticleBody.slice(0, 55) + "...\n回复 @Peer";
+    },
+  ],
+  [
+    "ambiguous card",
+    (d) => {
+      d.replyContexts[0] = "Article\nOther source...\n" + d.replyContexts[0];
+    },
+  ],
+])
+  test("compact Article rejects " + name, async () => {
+    const d = structuredClone(compactArticleDialog);
+    change(d);
+    const r = await submitThroughDOM({
+      sourcePost: {
+        body: compactArticleBody,
+        articleTitle: compactArticleTitle,
+      },
+      mutate: (raw) => Object.assign(raw, d),
+    });
+    assert.ok(r.error);
+    assert.equal(r.submits, 0);
+  });
+test("compact Article rechecks a changed excerpt at async authorization", async () => {
+  const r = await submitThroughDOM({
+    sourcePost: { body: compactArticleBody, articleTitle: compactArticleTitle },
+    mutate: (raw) => Object.assign(raw, structuredClone(compactArticleDialog)),
+    beforeSubmit: (raw) => {
+      raw.replyContexts[0] = raw.replyContexts[0].replace(
+        "measurable",
+        "unrelated",
+      );
+    },
+  });
+  assert.match(r.error?.message, /reply-submit-context-unconfirmed/);
+  assert.equal(r.submits, 0);
+});

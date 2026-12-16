@@ -53,6 +53,7 @@ export function source(value: unknown, page?: string): PostEvidence {
       "datetime",
       "url",
       "body",
+      "articleTitle",
       "needsExpansion",
       "replyToId",
     ]) as unknown as PostEvidence;

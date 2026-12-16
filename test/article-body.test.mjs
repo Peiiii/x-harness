@@ -122,3 +122,36 @@ test("embedded tweet text inside a complete Article does not invalidate its root
   assert.equal(post.articleTitle, "Synthetic engineering notes");
   assert.match(post.body, /First paragraph/);
 });
+
+test("public readPost result preserves the independently observed Article title", async () => {
+  const { readResult, source } = await import("../dist/results.js");
+  const post = {
+    id: "123",
+    author: "writer",
+    datetime: "2026-01-01T12:00:00Z",
+    ...readArticle({ metadata: true }),
+  };
+  for (const mode of ["decision", "full"]) {
+    const result = readResult(
+      "readPost",
+      {
+        status: "observed",
+        posts: [post],
+        context: [post],
+        threadPosts: [post],
+      },
+      mode,
+    );
+    assert.equal(result.post.articleTitle, "Synthetic engineering notes");
+    assert.equal(result.context[0].articleTitle, result.post.articleTitle);
+    assert.equal(result.threadPosts[0].articleTitle, result.post.articleTitle);
+  }
+  assert.equal(
+    source({ ...post, articleTitle: undefined }).articleTitle,
+    undefined,
+  );
+  assert.equal(
+    source({ ...post, articleTitle: { unexpected: true } }).articleTitle,
+    undefined,
+  );
+});
