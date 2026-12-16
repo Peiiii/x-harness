@@ -97,6 +97,7 @@ export function scrollThreadPosts({
   const viewport = Math.min(window.innerHeight, scroller.clientHeight);
   const rect = !profileScope ? article?.getBoundingClientRect?.() : null;
   if (
+    article &&
     rect &&
     (rect.top >= viewport ||
       (primary.endsWith(`/status/${rootId}`) &&

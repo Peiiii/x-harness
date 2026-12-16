@@ -178,9 +178,8 @@ export class DOMSubmission {
       });
       composer = await this.#observe({ view: "composer" });
     }
-    const parentPreviews = (composer.replyQuotes ?? []).filter(
-      (text: string) =>
-        text.length >= 30 && binding.body?.startsWith(text.slice(0, 80)),
+    const parentPreviews = (composer.replyQuotes ?? []).filter((text: string) =>
+      matchesExpansionPreview(text, binding.body),
     );
     const quote = parentPreviews.length === 1 ? parentPreviews[0] : null;
     if (
@@ -191,8 +190,7 @@ export class DOMSubmission {
       composer.replyContexts?.length === 1 &&
       composer.replyContexts[0].includes(`回复 @${binding.author}`) &&
       /显示更多|Show more/.test(composer.replyContexts[0]) &&
-      quote?.length >= 30 &&
-      binding.body?.startsWith(quote.slice(0, 80))
+      quote != null
     ) {
       // Expand the observed quote; the unchanged full-context binding gate must still pass.
       const dialog = await this.#unique(
@@ -296,4 +294,17 @@ export function createDOMSubmission(
   ...args: ConstructorParameters<typeof DOMSubmission>
 ) {
   return new DOMSubmission(...args).finishDOMAction;
+}
+
+// This selects one read-only expansion; full context still authorizes every write.
+function matchesExpansionPreview(preview: string, source: string): boolean {
+  if (typeof source !== "string" || preview.length < 30) return false;
+  if (source.startsWith(preview.slice(0, 80))) return true;
+  const prefix = preview
+    .replace(
+      /\s+(?:https?:\/\/)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/(?:sta…|stat…|status\/(?:\d+|…))$/u,
+      "",
+    )
+    .trimEnd();
+  return prefix !== preview && prefix.length >= 60 && source.startsWith(prefix);
 }

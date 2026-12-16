@@ -229,3 +229,112 @@ test("two matching preview prefixes remain ambiguous and cannot trigger expansio
   assert.equal(f.state.expansions, 0);
   assert.equal(f.state.submits, 0);
 });
+
+function shortLinkedPreview({
+  prefixLength = 63,
+  suffix = "x.com/Other/stat…",
+} = {}) {
+  const f = composerFixture({ nested: true, truncated: true });
+  const preview = f.inner.children.find(
+    (node) => node.attrs["data-testid"] === "tweetText",
+  );
+  const body =
+    "Synthetic complete parent question with enough specific context. ".repeat(
+      3,
+    );
+  preview.text = body.slice(0, prefixLength).trimEnd() + " " + suffix;
+  f.inner.children = f.inner.children.filter((node) => node.tagName !== "A");
+  return { f, preview };
+}
+
+for (const suffix of [
+  "x.com/123456789/stat…",
+  "https://twitter.com/Other/status/456",
+  "x.com/Other/sta…",
+])
+  test(
+    "a short exact parent excerpt plus a quote permalink permits only read-only expansion: " +
+      suffix,
+    async () => {
+      const { f } = shortLinkedPreview({ suffix });
+      await f.submit();
+      assert.equal(f.state.expansions, 1);
+      assert.equal(f.state.submits, 1);
+      assert.equal(f.state.backgroundSubmits, 0);
+    },
+  );
+
+for (const [name, change] of [
+  [
+    "short prefix",
+    (p) => {
+      p.text = "Synthetic complete parent question x.com/Other/stat…";
+    },
+  ],
+  [
+    "wrong prefix",
+    (p) => {
+      p.text = "Different " + p.text;
+    },
+  ],
+  [
+    "arbitrary external URL",
+    (p) => {
+      p.text = p.text.replace("x.com/Other/stat…", "example.test/Other/stat…");
+    },
+  ],
+  [
+    "assertion after permalink",
+    (p) => {
+      p.text += " additional assertion";
+    },
+  ],
+  [
+    "duplicate matching preview",
+    (p, f) => {
+      const other = new p.constructor(
+        "div",
+        { "data-testid": "tweetText" },
+        p.text.replace("/Other/", "/Else/"),
+      );
+      f.inner.children.push(other);
+      other.parentElement = f.inner;
+    },
+  ],
+  [
+    "missing expansion control",
+    (_p, f) => {
+      f.inner.children = f.inner.children.filter((n) => n.text !== "显示更多");
+    },
+  ],
+  [
+    "duplicate expansion control",
+    (p, f) => {
+      const other = new p.constructor("button", {}, "显示更多");
+      f.inner.children.push(other);
+      other.parentElement = f.inner;
+    },
+  ],
+])
+  test("short linked expansion rejects " + name, async () => {
+    const { f, preview } = shortLinkedPreview();
+    change(preview, f);
+    await assert.rejects(f.submit());
+    assert.equal(f.state.expansions, 0);
+    assert.equal(f.state.submits, 0);
+  });
+
+test("short linked expansion never authorizes a changed expanded parent", async () => {
+  const { f, preview } = shortLinkedPreview();
+  let current = preview.text;
+  Object.defineProperty(preview, "text", {
+    get: () => current,
+    set: () => {
+      current = "Another source after read-only expansion";
+    },
+  });
+  await assert.rejects(f.submit());
+  assert.equal(f.state.expansions, 1);
+  assert.equal(f.state.fills, 0);
+  assert.equal(f.state.submits, 0);
+});

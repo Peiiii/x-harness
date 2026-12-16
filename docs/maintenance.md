@@ -498,3 +498,8 @@ Article receipt scrolling follow-up: the first compact-card natural attempt pass
 
 
 Compact Article batch final outcome: both source repairs were adopted through immutable manifests. The original natural submission passed preparation; direct parent-window verification remained unresolved. Existing bounded read-only receipt recovery found and publicly verified the same original child, and the next natural dispatcher reconciled it into a healthy report. No resubmission or unknown replay. Preserve the direct parent-window coverage limitation; the scrolling fixture is not proof of its complete live cause. Detailed evidence/disposition is in the original Article-body design. Include the verified repairs in the next related maintenance release.
+
+
+## 2026-12-17 short parent excerpts before quoted permalinks
+
+A parent preview shorter than the old 80-character comparison can append a rendered nested-quote permalink before Show more. Read-only expansion now accepts a unique exact substantial source prefix followed solely by an observed terminal status permalink; final full-body, recipient, actor and async activation checks are unchanged. Eleven new cases, 144 adjacent tests on both supported local Node hosts, 1792 fast regressions and full local build/type/generated/format/maintainability checks pass. Captured-observation replay reproduces the old refusal; its expanded state is simulated and not public validation. Natural original-action adoption remains pending. An explicit nullable Article-anchor refinement discovered by the build is included. Private evidence stays consumer-owned. Include in the next related DOM/composer consolidated release; no standalone npm release claimed.
