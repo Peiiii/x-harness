@@ -21,7 +21,10 @@ function scene(mode = "valid") {
   const article = visible({
     parentElement: scroller,
     querySelector: () => (mode === "long-article" ? {} : null),
-    getBoundingClientRect: () => ({ bottom: 1800 }),
+    getBoundingClientRect: () => ({
+      top: mode === "below-fold-comment" ? 1500 : 0,
+      bottom: 1800,
+    }),
     scrollIntoView: (options) => {
       assert.equal(options.block, "end");
       scroller.scrollTop = 1400;
@@ -210,4 +213,13 @@ test("an exact long Article advances to its visible footer without paging throug
   const r = f.run(scrollThreadPosts, { ...args, primary: "/peer/status/100" });
   assert.equal(r.advanced, true);
   assert.equal(f.scroller.scrollTop, 1400);
+});
+
+test("an observed reply below a long root is brought into view before advancing, without keyboard or new reads", () => {
+  const f = scene("below-fold-comment"),
+    r = f.run();
+  assert.equal(r.advanced, true);
+  assert.equal(f.scroller.scrollTop, 1400);
+  assert.equal(r.viewportProgress.from, 0);
+  assert.equal(r.viewportProgress.to, 1400);
 });
