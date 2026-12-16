@@ -36,7 +36,7 @@ REPLY-LINK-05 completed: the immutable corrected reader was adopted through the 
 
 ## 2026-12-16: consistent canonical text inside reply dialogs
 
-flow: bugfix; risk: L3; stage: validation; retrospective: pending.
+flow: bugfix; risk: L3; stage: completed; retrospective: completed.
 The captured parent preview contains the entire exact parent body followed by an embedded quote permalink. The dialog innerText also includes hidden rendering protocol/path fragments. Consequently neither raw-context containment nor the shorter-preview matcher accepts the correct parent. This is a reader inconsistency, not an account or scheduling failure.
 
 Reuse readText for each visible tweetText in the dialog and replace only that exact observed innerText segment in the surrounding dialog context. Keep the header, recipient, other text and separate quoted body intact. Do not strip arbitrary links, accept extra assertions through a new prefix rule, substitute expected source text, add requests, or alter candidate/activation gates. Shared visible text nodes feed both existing projections. Design review: narrow, no API/state/permission changes; exact observed replacement is preferable to another matching exception.
@@ -45,3 +45,6 @@ REPLY-LINK-06: old canonical-context tests and the captured-state preparation re
 
 
 REPLY-LINK-06 implementation review: no open finding. Only exact observed visible tweetText segments are replaced with their existing canonical observed text; no expected-body substitution or matching relaxation. The generated reader stays below 1000 lines by sharing visible-node collection and using standard Array.from(Set) projections. Two new canonical-reader cases fail against the old frozen build. The private captured observation replay retains the old zero-submit refusal and the new single isolated submission. 110 adjacent tests pass on both supported local hosts, all 1772 fast regressions pass, and build/types/format/generated/maintainability checks pass. Natural original-action adoption and public verification remain pending; the unknown like is not retried.
+
+
+REPLY-LINK-06 completed: the immutable tested SDK was adopted through the existing manifest owner. After preserving the original no-submission proof, the guarded original-ID retry was consumed by the next natural minute dispatcher, completing in 8.242 seconds. The fresh verified public child belongs to the same account and exact original parent; the platform report was read back healthy. Native mappings and the entire separate unknown-like row remain unchanged. No acceptance prompt, new candidate, unknown replay, focus change or restart. Retrospective: canonical projections of the same observed node must agree; a new suffix-matching exception would have hidden this reader inconsistency. Private diagnostics and public receipt stay consumer-owned. Public source and local adoption are complete, npm remains the next related maintenance bundle.
