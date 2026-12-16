@@ -20,6 +20,7 @@ function observation({
   suffix = "",
   linkTag = "A",
   enclosingHref,
+  contextSurface = false,
 } = {}) {
   class Element {
     constructor(tagName, children = [], attrs = {}) {
@@ -93,7 +94,15 @@ function observation({
         ? [body]
         : [];
   const dialog = new Element("DIV");
-  dialog.innerText = reviewed + suffix + "\n回复 @Peer";
+  body.innerText =
+    "Specific reviewed description.\n\n项目地址：\n" +
+    protocol +
+    "\ngithub.com/example/pro" +
+    tail +
+    (clipped ? "…" : "") +
+    suffix;
+  dialog.innerText =
+    "Draft\n" + body.innerText + "\n引用 Nested source\n回复 @Peer";
   dialog.querySelectorAll = (selector) =>
     selector === '[data-testid="tweetText"]' ? [body] : [];
   const context = vm.createContext({
@@ -116,6 +125,7 @@ function observation({
   });
   vm.runInContext(`var read = ${readXSurface.toString()}`, context);
   const observed = vm.runInContext("read(input)", context);
+  if (contextSurface) return observed;
   if (composer) return observed.replyQuotes[0];
   const result = observed.bodies[0];
   return surface ? result : result.body;
@@ -317,5 +327,29 @@ test("an inert wrapper inside an unrelated anchor cannot reinterpret its destina
       enclosingHref: "https://unrelated.example/link",
     }),
     reviewed.replace("project", "pro…"),
+  );
+});
+
+test("reply dialog uses the same observed decorated URL text as its parent preview", () => {
+  const suffix = "\nhttps://x.com/Quoted/status/456";
+  const value = observation({ composer: true, contextSurface: true, suffix });
+  assert.equal(value.replyQuotes[0], reviewed + suffix);
+  assert.equal(
+    value.replyContexts[0],
+    "Draft\n" + reviewed + suffix + "\n引用 Nested source\n回复 @Peer",
+  );
+});
+test("reply dialog canonicalization retains a changed observed URL and surrounding context", () => {
+  const value = observation({
+    composer: true,
+    contextSurface: true,
+    tail: "different",
+    suffix: "\nA distinct assertion",
+  });
+  assert.equal(
+    value.replyContexts[0],
+    "Draft\n" +
+      reviewed.replace("project", "prodifferent") +
+      "\nA distinct assertion\n引用 Nested source\n回复 @Peer",
   );
 });

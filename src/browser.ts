@@ -113,25 +113,36 @@ export function readXSurface({
             ),
           ]
         : [];
-    const replyQuotes = [
-      ...new Set(
-        dialogs.flatMap((el: any) =>
-          [...el.querySelectorAll('[data-testid="tweetText"]')]
-            .filter(visible)
-            .map((text: any) =>
-              readText(text)?.replace(
-                /\s+(?:https?:\/\/\s*)?pic\.x\.com\/[A-Za-z0-9]+\s*$/,
-                "",
-              ),
-            ),
+    const replyTexts = dialogs.flatMap((el: any) =>
+      [...el.querySelectorAll('[data-testid="tweetText"]')].filter(visible),
+    );
+    const replyQuotes = Array.from(
+      new Set(
+        replyTexts.map((text: any) =>
+          readText(text)?.replace(
+            /\s+(?:https?:\/\/\s*)?pic\.x\.com\/[A-Za-z0-9]+\s*$/,
+            "",
+          ),
         ),
       ),
-    ];
+    );
     return {
       ...base,
       replyToId: ids.length === 1 ? ids[0] : null,
       inlineComposer: dialogs.length === 0,
-      replyContexts: [...new Set(dialogs.map((el) => el.innerText))],
+      replyContexts: Array.from(
+        new Set(
+          dialogs.map((el) =>
+            replyTexts.reduce(
+              (context: string, text: any) =>
+                text.innerText
+                  ? context.replace(text.innerText, () => readText(text))
+                  : context,
+              el.innerText,
+            ),
+          ),
+        ),
+      ),
       replyQuotes,
     };
   }

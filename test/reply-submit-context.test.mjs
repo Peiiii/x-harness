@@ -508,3 +508,78 @@ test("terminal link binding rechecks non-link text after async authorization", a
   assert.match(r.error?.message, /reply-submit-context-unconfirmed/);
   assert.equal(r.submits, 0);
 });
+
+const attachedQuoteBody =
+  "An original detailed engineering account with enough independent observations to identify this exact parent. Read github.com/example/project before evaluating a different system.";
+const attachedQuotePreview = attachedQuoteBody + "\nx.com/Quoted/status/456";
+const decoratedContext =
+  attachedQuoteBody.replace(
+    "github.com/example/project",
+    "\nhttp://\ngithub.com/example/pro\nject\n…",
+  ) + "\nx.com/Quoted/status/456\n引用 Nested source\n回复 @Peer";
+for (const canonical of [false, true])
+  test(
+    "full parent plus quote permalink uses canonical dialog text: " + canonical,
+    async () => {
+      const result = await submitThroughDOM({
+        sourcePost: { body: attachedQuoteBody },
+        mutate: (raw) =>
+          Object.assign(raw, {
+            replyToId: null,
+            replyQuotes: [attachedQuotePreview, "Nested source"],
+            replyContexts: [
+              canonical
+                ? attachedQuotePreview + "\n引用 Nested source\n回复 @Peer"
+                : decoratedContext,
+            ],
+          }),
+      });
+      assert.equal(result.submits, canonical ? 1 : 0);
+      assert.equal(Boolean(result.error), !canonical);
+    },
+  );
+for (const [name, mutate] of [
+  [
+    "changed body",
+    (raw) => {
+      raw.replyContexts[0] = raw.replyContexts[0].replace(
+        "engineering account",
+        "marketing account",
+      );
+      raw.replyQuotes[0] = raw.replyQuotes[0].replace(
+        "engineering account",
+        "marketing account",
+      );
+    },
+  ],
+  [
+    "wrong parent",
+    (raw) => {
+      raw.replyToId = "999";
+    },
+  ],
+  [
+    "wrong recipient",
+    (raw) => {
+      raw.replyContexts[0] = raw.replyContexts[0].replace(
+        "回复 @Peer",
+        "回复 @Other",
+      );
+    },
+  ],
+])
+  test("canonical attached quote retains " + name + " rejection", async () => {
+    const result = await submitThroughDOM({
+      sourcePost: { body: attachedQuoteBody },
+      mutate: (raw) => {
+        Object.assign(raw, {
+          replyToId: null,
+          replyQuotes: [attachedQuotePreview],
+          replyContexts: [attachedQuotePreview + "\n回复 @Peer"],
+        });
+        mutate(raw);
+      },
+    });
+    assert.ok(result.error);
+    assert.equal(result.submits, 0);
+  });
