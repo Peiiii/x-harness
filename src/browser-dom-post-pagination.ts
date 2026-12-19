@@ -23,10 +23,17 @@ export class DOMPostPagination {
           post.primary && (!domThread || result.threadIds?.includes(post.id)),
       )?.primary;
     if (!primary) throw new Error("翻页须有已观察原帖链接");
+    const nativeId = result.posts?.find(
+      (post: any) => post.primary === primary,
+    )?.nativeTimeAnchor;
     const anchor = await unique(
-      tab.playwright
-        .locator(`a[href=${JSON.stringify(primary)}]`)
-        .filter({ has: tab.playwright.locator("time") }),
+      nativeId
+        ? tab.playwright.locator(
+            `a[id=${JSON.stringify(nativeId)}][href=${JSON.stringify(primary)}]`,
+          )
+        : tab.playwright
+            .locator(`a[href=${JSON.stringify(primary)}]`)
+            .filter({ has: tab.playwright.locator("time") }),
     );
     session.current = null;
     if (domThread) {
