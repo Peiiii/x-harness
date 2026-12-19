@@ -160,9 +160,15 @@ export function readXSurface({
               visible(time) &&
               time.closest("a")?.getAttribute("href") === post.primary,
           ) ||
-          [...article.querySelectorAll('a[id$="-time"][href]')]
+          [...article.querySelectorAll("a[href]")]
             .filter(visible)
-            .some((link: any) => link.getAttribute("href") === post.primary),
+            .some(
+              (link: any) =>
+                link.getAttribute("href") === post.primary &&
+                !link.closest('[id$="-text"]') &&
+                (link.id?.endsWith("-time") ||
+                  /^\d{1,2}:\d{2}\s*·\s*\d{4}年/.test(link.innerText.trim())),
+            ),
       );
       const unquoted = (selector: string) =>
         articles.length === 1
@@ -173,14 +179,20 @@ export function readXSurface({
           : [];
       const nativeTime =
         articles.length === 1
-          ? [...articles[0].querySelectorAll('a[id$="-time"][href]')].filter(
+          ? [...articles[0].querySelectorAll("a[href]")].filter(
               (link: any) =>
-                visible(link) && link.getAttribute("href") === post.primary,
+                visible(link) &&
+                link.getAttribute("href") === post.primary &&
+                !link.closest('[id$="-text"]') &&
+                (link.id?.endsWith("-time") ||
+                  /^\d{1,2}:\d{2}\s*·\s*\d{4}年/.test(link.innerText.trim())),
             )
           : [];
       const nativeBody =
         nativeTime.length === 1
-          ? unquoted('[id="' + nativeTime[0].id.slice(0, -5) + '-text"]')
+          ? nativeTime[0].id?.endsWith("-time")
+            ? unquoted('[id="' + nativeTime[0].id.slice(0, -5) + '-text"]')
+            : unquoted('[id$="-text"]')
           : [];
       const texts = [
         ...new Set([...unquoted('[data-testid="tweetText"]'), ...nativeBody]),

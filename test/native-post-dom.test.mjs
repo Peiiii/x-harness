@@ -152,3 +152,31 @@ test("multiple open timestamp tooltips cannot supply an absolute date", () => {
       : original(css);
   assert.equal(read(f).posts[0].datetime, null);
 });
+
+test("detail absolute date permalinks without time-suffix IDs bind the same post and unique body", () => {
+  const f = nativePostFixture();
+  f.anchor.attrs.id = "arbitrary-detail-timestamp";
+  f.anchor.text = "6:28 · 2026年12月20日";
+  const raw = read(f);
+  assert.equal(raw.posts[0].id, f.id);
+  assert.equal(publicationTime(raw.posts[0]), f.stamp.getTime());
+  const surface = runInNewContext(
+    "(" +
+      readXSurface.toString() +
+      ')({view:"posts",posts:' +
+      JSON.stringify(raw.posts) +
+      "})",
+    f.context,
+  );
+  assert.equal(surface.bodies[0].body, f.body.innerText);
+});
+
+test("a date permalink embedded in native body text cannot establish primary identity", () => {
+  const f = nativePostFixture();
+  f.anchor.attrs.id = "arbitrary-detail-timestamp";
+  f.anchor.text = "6:28 · 2026年12月20日";
+  f.article.children = [f.body];
+  f.body.children = [f.anchor];
+  f.anchor.parentElement = f.body;
+  assert.equal(read(f).posts[0].id, null);
+});

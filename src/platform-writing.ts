@@ -358,14 +358,14 @@ export class PlatformWriting {
     const post = candidates[0];
     if (
       !post.primary ||
-      xURL(post.primary).pathname.toLowerCase() !==
+      xURL(new URL(post.primary, value.page).href).pathname.toLowerCase() !==
         `/${action.accountHandle}/status/${post.id}`.toLowerCase()
     )
       return value;
     // A relative timeline label is insufficient; open only its unique observed permalink.
     return this.#readPost({
       postId: post.id,
-      url: post.primary,
+      url: new URL(post.primary, value.page).href,
       evidenceRef: {
         page: value.page,
         publicId: post.id,

@@ -21,6 +21,7 @@ export function nativePostFixture({ popup = false, duplicate = false } = {}) {
           n.attrs.id?.endsWith("-time") &&
           n.hasAttribute("data-popup-open")
         );
+      if (s === '[id$="-text"]') return n.attrs.id?.endsWith("-text");
       const a = s.match(/^\[([^=]+)="([^"]+)"\]$/);
       return !!a && n.attrs[a[1]] === a[2];
     });
@@ -34,6 +35,14 @@ export function nativePostFixture({ popup = false, duplicate = false } = {}) {
         children,
       });
       for (const c of children) c.parentElement = this;
+    }
+    contains(other) {
+      let node = other;
+      while (node) {
+        if (node === this) return true;
+        node = node.parentElement;
+      }
+      return false;
     }
     get id() {
       return this.attrs.id;

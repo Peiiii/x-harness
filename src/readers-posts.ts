@@ -20,9 +20,10 @@ export function readPosts({
     throw new Error("targetId必须是数字公开ID");
   const visible = (el: any) => el.getClientRects().length > 0;
   const outsideBody = (a: any, el: any) =>
-    !Array.from<any>(
-      a.querySelectorAll('[data-testid="twitterArticleRichTextView"]'),
-    ).some((body) => body.contains(el));
+    !Array.from<any>([
+      ...a.querySelectorAll('[data-testid="twitterArticleRichTextView"]'),
+      ...a.querySelectorAll('[id$="-text"]'),
+    ]).some((body) => body.contains(el));
   const primaryTime = (a: any) =>
     Array.from<any>(a.querySelectorAll("time")).find(
       (t: any) =>
@@ -38,9 +39,20 @@ export function readPosts({
       ).filter(
         (link: any) =>
           visible(link) &&
+          outsideBody(a, link) &&
           /^\/\w{1,15}\/status\/\d+$/.test(link.getAttribute("href") ?? ""),
       );
-      return links.length === 1 ? links[0] : null;
+      if (links.length) return links.length === 1 ? links[0] : null;
+      const absolute = Array.from<any>(a.querySelectorAll("a[href]")).filter(
+        (link: any) =>
+          visible(link) &&
+          outsideBody(a, link) &&
+          /^\/\w{1,15}\/status\/\d+$/.test(link.getAttribute("href") ?? "") &&
+          /^\d{1,2}:\d{2}\s*·\s*\d{4}年\d{1,2}月\d{1,2}日$/.test(
+            link.innerText.trim(),
+          ),
+      );
+      return absolute.length === 1 ? absolute[0] : null;
     })();
   const nativeDate = (anchor: any) => {
     const absolute = (text: string) => {
@@ -64,9 +76,9 @@ export function readPosts({
         ? at.toISOString()
         : null;
     };
-    if (!anchor?.id?.endsWith("-time")) return null;
-    const direct = absolute(anchor.innerText);
+    const direct = absolute(anchor?.innerText);
     if (direct) return direct;
+    if (!anchor?.id?.endsWith("-time")) return null;
     const opened = Array.from<any>(
       document.querySelectorAll('a[id$="-time"][data-popup-open]'),
     ).filter(visible);
