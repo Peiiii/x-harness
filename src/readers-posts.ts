@@ -233,6 +233,33 @@ export function readPosts({
       ].filter(Boolean),
     };
   });
+  // Preserve a bounded selector witness when the current UI cannot bind a primary.
+  const unrecognizedCards = () =>
+    all.slice(0, 2).map((article: any) => ({
+      links: Array.from<any>(article.querySelectorAll("a[href]"))
+        .filter(visible)
+        .filter((node) => /\/status\//.test(node.getAttribute("href") ?? ""))
+        .slice(0, 12)
+        .map((node) => ({
+          id: node.id,
+          href: node.getAttribute("href"),
+          text: node.innerText?.slice(0, 120),
+        })),
+      dates: Array.from<any>(article.querySelectorAll("a,span,div,time,button"))
+        .filter(visible)
+        .filter((node) => {
+          const text = node.innerText?.trim() ?? "";
+          return text.length < 150 && /\d{1,2}:\d{2}.*\d{4}年/.test(text);
+        })
+        .slice(-3)
+        .map((node) => ({
+          tag: node.tagName,
+          id: node.id,
+          text: node.innerText,
+          html: node.outerHTML?.slice(0, 1800),
+        })),
+      root: { tag: article.tagName, role: article.getAttribute?.("role") },
+    }));
   const versionLinks = Array.from<any>(
     document.querySelectorAll<HTMLElement>("a[href]"),
   )
@@ -283,6 +310,9 @@ export function readPosts({
             retryLabel: retry[0].innerText.trim(),
           },
         }
+      : {}),
+    ...(all.length && !posts.some((post: any) => post.id)
+      ? { unrecognizedPostCards: unrecognizedCards() }
       : {}),
     firstRenderedId: timeId(firstTime),
     renderedArticles: all.length,
