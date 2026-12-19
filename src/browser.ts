@@ -153,12 +153,16 @@ export function readXSurface({
   return {
     ...base,
     bodies: posts.map((post: any) => {
-      const articles = all.filter((article: any) =>
-        [...article.querySelectorAll("time")].some(
-          (time: any) =>
-            visible(time) &&
-            time.closest("a")?.getAttribute("href") === post.primary,
-        ),
+      const articles = all.filter(
+        (article: any) =>
+          [...article.querySelectorAll("time")].some(
+            (time: any) =>
+              visible(time) &&
+              time.closest("a")?.getAttribute("href") === post.primary,
+          ) ||
+          [...article.querySelectorAll('a[id$="-time"][href]')]
+            .filter(visible)
+            .some((link: any) => link.getAttribute("href") === post.primary),
       );
       const unquoted = (selector: string) =>
         articles.length === 1
@@ -167,7 +171,20 @@ export function readXSurface({
                 visible(el) && !el.closest?.('[role="link"][tabindex="0"]'),
             )
           : [];
-      const texts = unquoted('[data-testid="tweetText"]').filter(
+      const nativeTime =
+        articles.length === 1
+          ? [...articles[0].querySelectorAll('a[id$="-time"][href]')].filter(
+              (link: any) =>
+                visible(link) && link.getAttribute("href") === post.primary,
+            )
+          : [];
+      const nativeBody =
+        nativeTime.length === 1
+          ? unquoted('[id="' + nativeTime[0].id.slice(0, -5) + '-text"]')
+          : [];
+      const texts = [
+        ...new Set([...unquoted('[data-testid="tweetText"]'), ...nativeBody]),
+      ].filter(
         (el: any) =>
           !el.closest?.('[data-testid="twitterArticleRichTextView"]'),
       );

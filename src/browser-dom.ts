@@ -1,3 +1,4 @@
+import { DOMNativePostTime } from "./browser-dom-native-time.js";
 import { matchesArticleReplyPreview } from "./platform-article-preview.js";
 import { DOMUnfollow } from "./browser-dom-unfollow.js";
 import { BrowserReadDeadline } from "./browser-read-deadline.js";
@@ -120,7 +121,7 @@ export class DOMXBrowser {
     );
     if (!evaluate) throw new Error("缺playwright.evaluate能力");
     const hostStartedAtMs = Date.now();
-    const result = await this.#readDeadline.run<any>(
+    let result = await this.#readDeadline.run<any>(
       "observe:" + query.view,
       () =>
         evaluate(
@@ -129,6 +130,9 @@ export class DOMXBrowser {
           // The local read deadline also bounds host-side scope setup.
           { timeoutMs: this.#readDeadline.timeoutMs },
         ),
+    );
+    result = await this.#readDeadline.run("native-post-time", () =>
+      new DOMNativePostTime(this.#tab, this.#readDOM).hydrate(query, result),
     );
     const hostFinishedAtMs = Date.now();
     if (result.domReadTiming)

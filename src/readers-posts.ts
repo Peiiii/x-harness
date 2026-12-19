@@ -31,7 +31,56 @@ export function readPosts({
         /\/status\/\d+(?:$|[/?#])/.test(
           t.closest("a")?.getAttribute("href") ?? "",
         ),
-    ) ?? null;
+    ) ??
+    (() => {
+      const links = Array.from<any>(
+        a.querySelectorAll('a[id$="-time"][href]'),
+      ).filter(
+        (link: any) =>
+          visible(link) &&
+          /^\/\w{1,15}\/status\/\d+$/.test(link.getAttribute("href") ?? ""),
+      );
+      return links.length === 1 ? links[0] : null;
+    })();
+  const nativeDate = (anchor: any) => {
+    const absolute = (text: string) => {
+      const m = text
+        ?.trim()
+        .match(/^(\d{1,2}):(\d{2})\s*·\s*(\d{4})年(\d{1,2})月(\d{1,2})日$/);
+      if (
+        !m ||
+        +m[1] > 23 ||
+        +m[2] > 59 ||
+        +m[4] < 1 ||
+        +m[4] > 12 ||
+        +m[5] < 1 ||
+        +m[5] > 31
+      )
+        return null;
+      const at = new Date(+m[3], +m[4] - 1, +m[5], +m[1], +m[2]);
+      return at.getFullYear() === +m[3] &&
+        at.getMonth() === +m[4] - 1 &&
+        at.getDate() === +m[5]
+        ? at.toISOString()
+        : null;
+    };
+    if (!anchor?.id?.endsWith("-time")) return null;
+    const direct = absolute(anchor.innerText);
+    if (direct) return direct;
+    const opened = Array.from<any>(
+      document.querySelectorAll('a[id$="-time"][data-popup-open]'),
+    ).filter(visible);
+    if (opened.length !== 1 || opened[0] !== anchor) return null;
+    const dates = Array.from<any>(
+      document.querySelectorAll(
+        "[data-base-ui-portal] [data-base-ui-focusable][data-open]",
+      ),
+    )
+      .filter(visible)
+      .map((node) => absolute(node.innerText))
+      .filter(Boolean);
+    return dates.length === 1 ? dates[0] : null;
+  };
   const timeId = (time: any) =>
     time
       ?.closest("a")
@@ -66,7 +115,8 @@ export function readPosts({
         disabled: b.hasAttribute("disabled"),
       }));
     const text = a.innerText;
-    const datetime = time?.getAttribute("datetime") ?? null;
+    const nativeTimestamp = nativeDate(time);
+    const datetime = time?.getAttribute("datetime") ?? nativeTimestamp;
     const id = primary?.match(/\/status\/(\d+)/)?.[1] ?? null;
     const author = primary?.match(/\/([^/]+)\/status\//)?.[1] ?? null;
     const headers = Array.from<any>(
@@ -153,6 +203,8 @@ export function readPosts({
       author,
       authorIdentity,
       datetime,
+      ...(nativeTimestamp ? { datetimePrecision: "minute" } : {}),
+      ...(time?.id?.endsWith("-time") ? { nativeTimeAnchor: time.id } : {}),
       primary,
       text,
       links,
