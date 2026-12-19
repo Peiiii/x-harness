@@ -116,7 +116,7 @@ export function readComposer(): any {
     editors: editors.map((el: any) => ({
       label: el.getAttribute("aria-label"),
       testId: el.getAttribute("data-testid"),
-      text: el.innerText,
+      text: el.tagName === "TEXTAREA" ? el.value : el.innerText,
     })),
     buttons: Array.from<any>(scope.querySelectorAll("button"))
       .filter(visible)

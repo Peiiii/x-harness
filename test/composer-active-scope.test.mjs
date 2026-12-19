@@ -338,3 +338,14 @@ test("short linked expansion never authorizes a changed expanded parent", async 
   assert.equal(f.state.fills, 0);
   assert.equal(f.state.submits, 0);
 });
+
+test("textarea composers read the live value rather than the empty element text", () => {
+  const f = composerFixture();
+  f.state.opened = true;
+  f.foreground.tagName = "TEXTAREA";
+  f.foreground.text = "";
+  f.foreground.value = "Synthetic reviewed multiline\npublication text";
+  assert.equal(f.raw().editors[0].text, f.foreground.value);
+  f.foreground.value = "";
+  assert.equal(f.raw().editors[0].text, "");
+});
