@@ -6,7 +6,9 @@ export class DOMNativePostTime {
   ) {}
   async hydrate(query: any, result: any) {
     if (query.view !== "posts") return result;
+    const deadline = Date.now() + 3500;
     for (const post of (result.posts ?? []).slice(0, 5)) {
+      if (Date.now() >= deadline) break;
       if (
         !post.nativeTimeAnchor ||
         post.datetime ||
@@ -21,13 +23,18 @@ export class DOMNativePostTime {
       if (typeof anchor.hover !== "function" || (await anchor.count()) !== 1)
         continue;
       await anchor.hover();
-      const until = Date.now() + 1200;
+      const until = Math.min(Date.now() + 1200, deadline);
       do {
-        const fresh = await this.tab.playwright.evaluate(this.readDOM, {
-          ...query,
-          targetId: post.id,
-          limit: 1,
-        });
+        if (Date.now() >= deadline) break;
+        const fresh = await this.tab.playwright.evaluate(
+          this.readDOM,
+          {
+            ...query,
+            targetId: post.id,
+            limit: 1,
+          },
+          { timeoutMs: Math.max(1, Math.min(1500, deadline - Date.now())) },
+        );
         if (
           fresh.page !== result.page ||
           fresh.accountHandle !== result.accountHandle ||
