@@ -20,6 +20,7 @@ export interface PlatformDependencies {
     id: any;
     author: any;
     datetime: any;
+    datetimePrecision?: "minute" | "second";
     url: string | null;
     body: any;
     images: any;

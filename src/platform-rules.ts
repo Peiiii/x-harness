@@ -41,6 +41,9 @@ export const source = (post: any, page: any) => ({
   author: post.author,
   authorIdentity: post.authorIdentity,
   datetime: post.datetime,
+  ...(post.datetimePrecision
+    ? { datetimePrecision: post.datetimePrecision }
+    : {}),
   url: post.primary ? new URL(post.primary, page).href : null,
   body: post.body,
   ...(typeof post.bodyWithLinkProtocols === "string"

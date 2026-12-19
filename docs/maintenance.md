@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Native post DOM and minute-precision receipt recovery (2026-12-20)
+
+Observed native main/textarea, ID-suffixed post/time nodes and Base UI timestamp tooltips require shared browser/readers compatibility. Preserve absolute timestamp precision through source projection: dropping `datetimePrecision` caused an otherwise exact search receipt to fail public-ID/time consistency. Absolute dates, actor/body/new-ID, quote isolation and ambiguity checks remain mandatory; relative labels or IDs alone never prove publication. Offline full suite1809/1809 and current consumer natural original receipts are tracked in its private evidence. Verified local builds are adopted without changing paused duties or resubmitting unknowns. Consolidate this native-reader bundle into the next related public package release; no npm release claimed here.
+
 ## Follow batch profile timeout continuation (2026-11-10)
 
 A pre-intent profile UI timeout previously ended the whole approved batch.

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { OriginalSearchVerification } from "../dist/original-search-verification.js";
+import { source } from "../dist/platform-rules.js";
 const action = {
   kind: "original",
   status: "intent",
@@ -118,4 +119,29 @@ test("search exception remains unverified and preserves both errors", async () =
   assert.equal(r.verified, false);
   assert.equal(r.publicRecovery.originalError, "timeout detail");
   assert.equal(r.publicRecovery.searchError, "timeout search");
+});
+
+// The native reader observes an absolute minute; the source projection must retain it.
+test("native search receipts retain observed minute precision through source projection", async () => {
+  const at = Date.parse("2026-10-30T10:00:12.736Z");
+  const id = ((BigInt(at) - 1288834974657n) << 22n).toString();
+  const raw = {
+    ...post,
+    id,
+    primary: `/owner/status/${id}`,
+    datetime: "2026-10-30T10:00:00Z",
+    datetimePrecision: "minute",
+  };
+  const projected = source(raw, "https://x.com/owner");
+  assert.equal(projected.datetimePrecision, "minute");
+  assert.equal((await run({ posts: [projected] })).result.verified, true);
+  for (const change of [
+    { datetimePrecision: undefined },
+    { datetime: null },
+    { datetime: "2026-10-30T10:01:00Z" },
+    { id: "123" },
+  ]) {
+    const invalid = source({ ...raw, ...change }, "https://x.com/owner");
+    assert.equal((await run({ posts: [invalid] })).result.verified, false);
+  }
 });
