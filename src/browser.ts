@@ -16,6 +16,9 @@ export function readXSurface({
 }: any = {}): any {
   const visible = (el: any) => el.getClientRects().length > 0;
   const readText = (root: any, preserveProtocol = false): string => {
+    const nativeRoot =
+      !root.getAttribute?.("data-testid") &&
+      (root.id?.endsWith("-text") || root.getAttribute?.("lang"));
     const read = (node: Node): string => {
       if (node.nodeType === 3) return node.textContent ?? "";
       if (
@@ -25,7 +28,15 @@ export function readXSurface({
       )
         return "";
       if (node.nodeType === 1) {
+        if ((node as Element).tagName === "BR") return "\n";
         const href = (node as Element).getAttribute("href") ?? "";
+        if (
+          nativeRoot &&
+          preserveProtocol &&
+          /^https?:\/\//.test(href) &&
+          !/^https:\/\/t\.co\//.test(href)
+        )
+          return href;
         if (/^\/\w{1,15}\/status\/\d+$/.test(href))
           return `https://x.com${href}`;
         const inert = !href && (node as Element).closest?.("a") === null;
@@ -194,12 +205,24 @@ export function readXSurface({
             ? unquoted('[id="' + nativeTime[0].id.slice(0, -5) + '-text"]')
             : unquoted('[id$="-text"]')
           : [];
-      const texts = [
+      let texts = [
         ...new Set([...unquoted('[data-testid="tweetText"]'), ...nativeBody]),
       ].filter(
         (el: any) =>
           !el.closest?.('[data-testid="twitterArticleRichTextView"]'),
       );
+      if (!texts.length && nativeTime.length === 1) {
+        const localized = unquoted('[lang][dir="auto"]').filter(
+          (node: any) => !node.closest('a[href*="/status/"]'),
+        );
+        const roots = localized.filter(
+          (node: any) =>
+            !localized.some(
+              (other: any) => other !== node && other.contains(node),
+            ),
+        );
+        if (roots.length === 1) texts = roots;
+      }
       const articleViews = unquoted('[data-testid="twitterArticleReadView"]');
       const articleBody = (() => {
         if (articleViews.length !== 1 || texts.length) return null;
@@ -270,11 +293,47 @@ export function readXSurface({
       }
       const textRoot =
         texts.length === 1 && articleViews.length === 0 ? texts[0] : null;
-      const body = textRoot ? readText(textRoot) : articleBody;
+      const nativeText =
+        nativeTime.length === 1 &&
+        textRoot &&
+        !textRoot.getAttribute?.("data-testid");
+      const body = textRoot
+        ? nativeText
+          ? (textRoot as HTMLElement).innerText
+          : readText(textRoot)
+        : articleBody;
       const withProtocols = textRoot ? readText(textRoot, true) : body;
+      const markup = () => {
+        const clone = articles[0]?.cloneNode?.(true) as HTMLElement | undefined;
+        if (!clone) return undefined;
+        clone
+          .querySelectorAll("svg,script,style")
+          .forEach((node: any) => node.remove());
+        for (const node of [clone, ...clone.querySelectorAll("*")])
+          for (const attribute of [...node.attributes])
+            if (
+              ![
+                "id",
+                "role",
+                "href",
+                "lang",
+                "dir",
+                "datetime",
+                "aria-label",
+                "data-testid",
+              ].includes(attribute.name)
+            )
+              node.removeAttribute(attribute.name);
+        return clone.outerHTML.slice(0, 14000);
+      };
       return {
         id: post.id,
         body,
+        ...(!body &&
+        articles.length === 1 &&
+        typeof articles[0].cloneNode === "function"
+          ? { bodyMarkup: markup() }
+          : {}),
         articleTitle: articleBody?.split("\n", 1)[0],
         ...(withProtocols !== body
           ? { bodyWithLinkProtocols: withProtocols }

@@ -12,6 +12,8 @@ export function nativePostFixture({ popup = false, duplicate = false } = {}) {
         ["article", "time", "button", "video", "main", "span", "a"].includes(s)
       )
         return n.tag === s;
+      if (s === 'a[href*="/status/"]')
+        return n.tag === "a" && n.attrs.href?.includes("/status/");
       if (s === "a[href]") return n.tag === "a" && n.attrs.href;
       if (s === 'a[id$="-time"][href]')
         return n.tag === "a" && n.attrs.id?.endsWith("-time") && n.attrs.href;
@@ -21,6 +23,8 @@ export function nativePostFixture({ popup = false, duplicate = false } = {}) {
           n.attrs.id?.endsWith("-time") &&
           n.hasAttribute("data-popup-open")
         );
+      if (s === '[lang][dir="auto"]')
+        return Boolean(n.attrs.lang) && n.attrs.dir === "auto";
       if (s === '[id$="-text"]') return n.attrs.id?.endsWith("-text");
       const a = s.match(/^\[([^=]+)="([^"]+)"\]$/);
       return !!a && n.attrs[a[1]] === a[2];

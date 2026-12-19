@@ -180,3 +180,93 @@ test("a date permalink embedded in native body text cannot establish primary ide
   f.anchor.parentElement = f.body;
   assert.equal(read(f).posts[0].id, null);
 });
+
+test("native detail bodies can use one localized content root without generated text IDs", () => {
+  const f = nativePostFixture();
+  f.anchor.attrs.id = "detail-date";
+  f.anchor.text = "6:28 · 2026年12月20日";
+  f.body.attrs = { lang: "zh", dir: "auto" };
+  const raw = read(f);
+  const surface = runInNewContext(
+    "(" +
+      readXSurface.toString() +
+      ')({view:"posts",posts:' +
+      JSON.stringify(raw.posts) +
+      "})",
+    f.context,
+  );
+  assert.equal(surface.bodies[0].body, f.body.innerText);
+  const second = new f.body.constructor(
+    "div",
+    { lang: "zh", dir: "auto" },
+    "Other content",
+  );
+  second.parentElement = f.article;
+  f.article.children.push(second);
+  const ambiguous = runInNewContext(
+    "(" +
+      readXSurface.toString() +
+      ')({view:"posts",posts:' +
+      JSON.stringify(raw.posts) +
+      "})",
+    f.context,
+  );
+  assert.equal(ambiguous.bodies[0].body, null);
+});
+
+test("native displayed text preserves paragraphs while the optional URL representation uses observed destinations", () => {
+  const f = nativePostFixture();
+  f.anchor.attrs.id = "detail-date";
+  f.anchor.text = "6:28 · 2026年12月20日";
+  f.body.attrs = { lang: "en", dir: "auto" };
+  f.body.nodeType = 1;
+  f.body.text = "Visit github.com/example/repo\n\nNext paragraph";
+  const link = new f.body.constructor(
+    "a",
+    { href: "https://github.com/example/repo" },
+    "github.com/example/repo",
+  );
+  link.nodeType = 1;
+  link.childNodes = [{ nodeType: 3, textContent: link.text }];
+  f.body.childNodes = [
+    { nodeType: 3, textContent: "Visit " },
+    link,
+    { nodeType: 3, textContent: "\n\nNext paragraph" },
+  ];
+  const raw = read(f);
+  const surface = runInNewContext(
+    "(" +
+      readXSurface.toString() +
+      ')({view:"posts",posts:' +
+      JSON.stringify(raw.posts) +
+      "})",
+    f.context,
+  );
+  assert.equal(surface.bodies[0].body, f.body.text);
+  assert.equal(
+    surface.bodies[0].bodyWithLinkProtocols,
+    "Visit https://github.com/example/repo\n\nNext paragraph",
+  );
+});
+
+test("a localized quoted body inside another post link cannot become the owning post body", () => {
+  const f = nativePostFixture();
+  f.anchor.attrs.id = "detail-date";
+  f.anchor.text = "6:28 · 2026年12月20日";
+  f.body.attrs = { lang: "zh", dir: "auto" };
+  const quote = new f.body.constructor("a", { href: "/Other/status/999" }, "", [
+    f.body,
+  ]);
+  quote.parentElement = f.article;
+  f.article.children = [f.anchor, quote];
+  const raw = read(f);
+  const surface = runInNewContext(
+    "(" +
+      readXSurface.toString() +
+      ')({view:"posts",posts:' +
+      JSON.stringify(raw.posts) +
+      "})",
+    f.context,
+  );
+  assert.equal(surface.bodies[0].body, null);
+});
