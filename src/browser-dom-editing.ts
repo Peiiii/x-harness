@@ -1,3 +1,4 @@
+import { DOMPostExpansion } from "./browser-dom-post-expansion.js";
 import { replyControl } from "./reply-control.js";
 import { DOMPostPagination } from "./browser-dom-post-pagination.js";
 import { scrollPeopleList } from "./browser-dom-people-scroll.js";
@@ -143,7 +144,7 @@ export class DOMEditing {
     this.openControl = this.handleOpenControl.bind(this);
     this.openOwnPostMenu = this.handleOpenOwnPostMenu.bind(this);
     this.submitEditedPost = this.handleSubmitEditedPost.bind(this);
-    this.expandPost = this.handleExpandPost.bind(this);
+    this.expandPost = new DOMPostExpansion(dependencies).run;
     this.nextPosts = new DOMPostPagination({ session, tab, unique }).nextPosts;
     this.nextPeople = this.handleNextPeople.bind(this);
     this.clearPreparedText = this.handleClearPreparedText.bind(this);
@@ -276,28 +277,6 @@ export class DOMEditing {
       state: "networkidle",
       timeoutMs: 8000,
     });
-    return { completed: true };
-    return { completed: false, loc, submittedEditor };
-  }
-  private async handleExpandPost(command: any) {
-    const { query, result } = this.#session.current;
-    let loc: any, submittedEditor: any;
-    if (
-      query.view !== "posts" ||
-      result.posts?.length !== 1 ||
-      result.posts[0].id !== command.postId
-    )
-      throw new Error("展开需唯一原帖");
-    const primary = result.posts[0].primary;
-    const article = this.#locator("article").filter({
-      has: this.#tab.playwright.locator(`a[href=${JSON.stringify(primary)}]`),
-      visible: true,
-    });
-    const control = (await this.#unique(article)).getByText(
-      /^(显示更多|Show more)$/i,
-    );
-    this.#session.current = null;
-    await (await this.#unique(control)).click();
     return { completed: true };
     return { completed: false, loc, submittedEditor };
   }
