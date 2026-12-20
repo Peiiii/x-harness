@@ -1,3 +1,4 @@
+import { sourceReadDiagnostics } from "./source-read-diagnostics.js";
 import {
   PlatformSourceExpansion,
   isSourceControlFailure,
@@ -84,7 +85,8 @@ export class PlatformCollections {
     const seen = new Set(processedIds),
       excludedSourceIds: string[] = [],
       sources: any[] = [],
-      missing: any[] = [];
+      missing: any[] = [],
+      expansionFailures: any[] = [];
     let last: any,
       previousIds = "",
       offset = resume ? (this.#sourceCursor?.offset ?? 0) : 0,
@@ -158,6 +160,8 @@ export class PlatformCollections {
               missing: expanded.missing,
             };
           if (expanded.missing) {
+            if (expanded.diagnostic && expansionFailures.length < 2)
+              expansionFailures.push(expanded.diagnostic);
             missing.push(...expanded.missing);
             continue;
           }
@@ -218,6 +222,7 @@ export class PlatformCollections {
       excludedSourceIds,
       missing,
       limit,
+      expansionFailures,
     );
   }
   private collectedResult(
@@ -226,6 +231,7 @@ export class PlatformCollections {
     excludedSourceIds: string[],
     missing: any[],
     limit: number,
+    expansionFailures: any[] = [],
   ) {
     return {
       page: last?.page,
@@ -238,23 +244,7 @@ export class PlatformCollections {
       pageComplete: false,
       ...(sources.length === 0
         ? {
-            readDiagnostics: {
-              renderedArticles: last?.renderedArticles,
-              matched: last?.matched,
-              loading: last?.loading,
-              needsStateCheck: last?.needsStateCheck,
-              loadError: last?.loadError,
-              unrecognizedPostCards: last?.unrecognizedPostCards?.slice(0, 2),
-              posts: (last?.posts ?? []).slice(0, 5).map((post: any) => ({
-                id: post.id,
-                author: post.author,
-                datetime: post.datetime,
-                needsExpansion: post.needsExpansion,
-                missing: post.missing?.slice(0, 6),
-                bodyLength:
-                  typeof post.body === "string" ? post.body.length : null,
-              })),
-            },
+            readDiagnostics: sourceReadDiagnostics(last, expansionFailures),
           }
         : {}),
       ...(last?.paginationBoundary

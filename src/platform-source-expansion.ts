@@ -1,3 +1,4 @@
+import { sourceExpansionDiagnostic } from "./source-read-diagnostics.js";
 import type { PlatformDependencies } from "./platform-dependencies.js";
 import {
   SourceExpansionCheckpointError,
@@ -53,7 +54,10 @@ export class PlatformSourceExpansion {
           observation: fresh,
           missing: ["source-expansion-page-unconfirmed"],
         };
-      return { missing: [`expansion-control-unconfirmed:${candidate.id}`] };
+      return {
+        missing: [`expansion-control-unconfirmed:${candidate.id}`],
+        diagnostic: sourceExpansionDiagnostic(target.posts[0], error),
+      };
     }
     const expanded = await this.deps.ready({
       view: "posts",
