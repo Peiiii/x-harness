@@ -116,6 +116,7 @@ export class OriginalSearchVerification {
       publicRecovery: {
         method: "exact-search-after-receipt-failure",
         originalError: failure,
+        ...(matches.length === 1 ? {} : { searchMissing: value.missing ?? [] }),
       },
     };
   }

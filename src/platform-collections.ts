@@ -236,6 +236,27 @@ export class PlatformCollections {
       excludedSourceIds,
       complete: sources.length >= limit,
       pageComplete: false,
+      ...(sources.length === 0
+        ? {
+            readDiagnostics: {
+              renderedArticles: last?.renderedArticles,
+              matched: last?.matched,
+              loading: last?.loading,
+              needsStateCheck: last?.needsStateCheck,
+              loadError: last?.loadError,
+              unrecognizedPostCards: last?.unrecognizedPostCards?.slice(0, 2),
+              posts: (last?.posts ?? []).slice(0, 5).map((post: any) => ({
+                id: post.id,
+                author: post.author,
+                datetime: post.datetime,
+                needsExpansion: post.needsExpansion,
+                missing: post.missing?.slice(0, 6),
+                bodyLength:
+                  typeof post.body === "string" ? post.body.length : null,
+              })),
+            },
+          }
+        : {}),
       ...(last?.paginationBoundary
         ? { paginationBoundary: last.paginationBoundary }
         : {}),
