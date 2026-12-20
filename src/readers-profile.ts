@@ -16,6 +16,179 @@ export function readProfile({ handle }: any = {}): any {
       alerts: ["missing-main"],
       observedAt: new Date().toISOString(),
     };
+  const native = (() => {
+    if (main.querySelectorAll('[data-testid="UserName"]').length) return null;
+    const outside = (node: any) =>
+      visible(node) &&
+      !node.closest(
+        'article,[role="article"],[role="link"][aria-labelledby],aside',
+      );
+    const names = Array.from<any>(main.querySelectorAll("h1")).filter(outside);
+    const handles = Array.from<any>(
+      main.querySelectorAll('span[dir="ltr"]'),
+    ).filter(
+      (node: any) =>
+        outside(node) &&
+        node.innerText.trim().toLowerCase() === "@" + handle.toLowerCase(),
+    );
+    const tabs = Array.from<any>(
+      main.querySelectorAll('[role="tablist"]'),
+    ).filter(outside);
+    if (names.length !== 1 || handles.length !== 1 || tabs.length !== 1)
+      return null;
+    const route = new URL(location.href);
+    if (
+      route.origin !== "https://x.com" ||
+      route.pathname.replace(/\/$/, "").toLowerCase() !==
+        "/" + handle.toLowerCase()
+    )
+      return null;
+    const name = names[0];
+    let identity = name.parentElement;
+    while (identity && identity !== main && !identity.contains(handles[0]))
+      identity = identity.parentElement;
+    if (!identity || identity === main) return null;
+    const links = Array.from<any>(main.querySelectorAll("a[href]")).filter(
+      outside,
+    );
+    const exactLinks = (suffix: string) =>
+      links.filter(
+        (node: any) =>
+          node.getAttribute("href")?.toLowerCase() ===
+          "/" + handle.toLowerCase() + "/" + suffix,
+      );
+    const photo = exactLinks("photo"),
+      outgoing = exactLinks("following"),
+      incoming = links.filter((node: any) =>
+        new RegExp(
+          "^/" + handle + "/(?:followers|verified_followers)$",
+          "i",
+        ).test(node.getAttribute("href") ?? ""),
+      );
+    if (photo.length !== 1 || outgoing.length !== 1 || incoming.length !== 1)
+      return null;
+    let details = identity;
+    while (
+      details &&
+      details !== main &&
+      ![photo[0], outgoing[0], incoming[0]].every((node) =>
+        details.contains(node),
+      )
+    )
+      details = details.parentElement;
+    if (
+      !details ||
+      details === main ||
+      details.querySelector('article,[role="article"],[role="tablist"]')
+    )
+      return null;
+    const controls = Array.from<any>(main.querySelectorAll("button")).filter(
+      (button: any) =>
+        outside(button) &&
+        !button.disabled &&
+        Boolean(name.compareDocumentPosition(button) & 4) &&
+        Boolean(button.compareDocumentPosition(tabs[0]) & 4) &&
+        new RegExp(
+          "^(?:关注|回关|取消关注|正在关注|Follow|Follow back|Following|Unfollow) @" +
+            handle +
+            "$",
+          "i",
+        ).test(button.getAttribute("aria-label") ?? ""),
+    );
+    const alerts = Array.from<any>(document.querySelectorAll('[role="alert"]'))
+      .filter(visible)
+      .map((node: any) => node.innerText);
+    const busy = Array.from<any>(
+      details.querySelectorAll('[aria-busy="true"],[role="progressbar"]'),
+    ).some(
+      (node: any) => visible(node) && !node.closest('[aria-hidden="true"]'),
+    );
+    const ready = controls.length === 1 && !busy && !alerts.length;
+    const label = ready ? controls[0].getAttribute("aria-label") : null;
+    const following = /^(?:取消关注|正在关注|Following|Unfollow) @/i.test(
+      label ?? "",
+    );
+    const back = /^(?:回关|Follow back) @/i.test(label ?? "");
+    const relationship = !ready
+      ? "unknown"
+      : following
+        ? "following"
+        : back
+          ? "follows-you"
+          : "not-following";
+    const badges = Array.from<any>(
+      identity.querySelectorAll(
+        'svg[aria-label="认证账号"],svg[aria-label="Verified account"]',
+      ),
+    ).filter(visible);
+    const blue =
+      badges.length === 1
+        ? badges[0].querySelector("use")?.getAttribute("href") ===
+          "#icon-verified-premium-color"
+        : null;
+    const indicator = Array.from<any>(
+      identity.querySelectorAll("span,div"),
+    ).some(
+      (node: any) =>
+        visible(node) &&
+        /^(?:关注了你|Follows you)$/i.test(node.innerText.trim()),
+    );
+    const bio = Array.from<any>(
+      details.querySelectorAll('div[dir="auto"]'),
+    ).filter(
+      (node: any) =>
+        outside(node) && !identity.contains(node) && !node.contains(name),
+    );
+    const count = (link: any) => {
+      const text = link.innerText.trim(),
+        match = text.match(/^([\d,.]+)\s*(万|亿|[KMB])?(?:\s|$)/i);
+      const factors: any = { 万: 1e4, 亿: 1e8, K: 1e3, M: 1e6, B: 1e9 };
+      return {
+        value: match
+          ? Number(match[1].replaceAll(",", "")) *
+            (factors[match[2]?.toUpperCase()] ?? 1)
+          : null,
+        precision: match ? (match[2] ? "rounded" : "exact") : "unknown",
+        text,
+        url: new URL(link.getAttribute("href"), route.origin).href,
+      };
+    };
+    const id = ready ? controls[0].id : null;
+    return {
+      handle,
+      layout: "native-profile",
+      identityConfirmed: ready,
+      blue,
+      relationship,
+      inboundRelationship:
+        ready && (back || indicator) ? "follows-you" : "unknown",
+      relationshipControls: controls.map((node: any) =>
+        node.getAttribute("aria-label"),
+      ),
+      profileIdentity: ready
+        ? {
+            kind: "profile-url",
+            url: "https://x.com/" + handle.toLowerCase(),
+            name: name.innerText.trim(),
+          }
+        : null,
+      profileControl:
+        ready && /^[A-Za-z0-9_:-]+$/.test(id ?? "")
+          ? {
+              kind: "native-profile",
+              id,
+              label,
+              operation: following ? "unfollow" : "follow",
+            }
+          : null,
+      biography: bio.length === 1 ? bio[0].innerText : null,
+      following: count(outgoing[0]),
+      followers: count(incoming[0]),
+      alerts,
+      observedAt: new Date().toISOString(),
+    };
+  })();
+  if (native) return native;
   const buttons = Array.from<any>(main.querySelectorAll("button")).filter(
     (e: any) =>
       visible(e) && !e.closest('article,[data-testid="UserCell"],aside'),

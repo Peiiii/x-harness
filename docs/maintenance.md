@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Native profile header observation (2026-12-20)
+
+readProfile recognizes the observed native h1/handle/photo/counter header and one exact named relationship control before the profile tabs. Header premium/inbound facts are independently scoped; suggestions/articles/sticky badges do not supply them. It exposes a visible profile identity and observed control reference without inventing a numeric user ID; missing inbound evidence staysunknown. Existing legacy behavior remains, including standalone serialization without URL globals when no native header exists.1816/1816 checks pass; two original captured profile HTMLs replay before=false/after=true in an isolated offline browser. Consumer activation/unknown reconciliation and actual natural following acceptance are separate. Consolidate with the native reader bundle; no npm release claimed here.
+
 ## Native people-list observation (2026-12-20)
 
 Shared readPeople now recognizes the observed selected-tab/unique-timeline native list, exact named relationship controls, explicit premium SVG badge and inbound follow-back state. Biography mentions cannot replace the control's target; absent/ambiguous selection and badges remain unconfirmed. Full1812 checks pass, including native negative cases. Consumer list/profile/public follow acceptance stays separate; no user ID, approval or relationship mutation is inferred by this reader. Include with the same native-reader maintenance bundle; no standalone npm release claimed.
