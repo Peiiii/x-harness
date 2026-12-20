@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Native people-list observation (2026-12-20)
+
+Shared readPeople now recognizes the observed selected-tab/unique-timeline native list, exact named relationship controls, explicit premium SVG badge and inbound follow-back state. Biography mentions cannot replace the control's target; absent/ambiguous selection and badges remain unconfirmed. Full1812 checks pass, including native negative cases. Consumer list/profile/public follow acceptance stays separate; no user ID, approval or relationship mutation is inferred by this reader. Include with the same native-reader maintenance bundle; no standalone npm release claimed.
+
 ## Native post DOM and minute-precision receipt recovery (2026-12-20)
 
 Observed native main/textarea, ID-suffixed post/time nodes and Base UI timestamp tooltips require shared browser/readers compatibility. Preserve absolute timestamp precision through source projection: dropping `datetimePrecision` caused an otherwise exact search receipt to fail public-ID/time consistency. Absolute dates, actor/body/new-ID, quote isolation and ambiguity checks remain mandatory; relative labels or IDs alone never prove publication. Offline full suite1809/1809 and current consumer natural original receipts are tracked in its private evidence. Verified local builds are adopted without changing paused duties or resubmitting unknowns. Consolidate this native-reader bundle into the next related public package release; no npm release claimed here.

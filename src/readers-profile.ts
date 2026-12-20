@@ -228,10 +228,46 @@ export function readPeople({
       visible(e) &&
       (labelsByList[suffix ?? ""] ?? []).includes(e.getAttribute("aria-label")),
   );
-  const scope = scopes.length === 1 ? scopes[0] : null;
+  const nativeScopes = (() => {
+    if (!(suffix && labelsByList[suffix])) return [];
+    const selected = Array.from<any>(
+      document.querySelectorAll(
+        'main [role="tab"][aria-selected="true"][href]',
+      ),
+    ).filter(
+      (tab: any) =>
+        visible(tab) &&
+        new URL(
+          tab.getAttribute("href"),
+          location.href,
+        ).pathname.toLowerCase() ===
+          new URL(location.href).pathname.toLowerCase(),
+    );
+    return selected.length === 1
+      ? Array.from<any>(
+          document.querySelectorAll("main section[aria-labelledby]"),
+        ).filter(
+          (section: any) =>
+            visible(section) &&
+            /^(?:时间线|Timeline)$/i.test(
+              section.querySelector("h2")?.innerText.trim() ?? "",
+            ),
+        )
+      : [];
+  })();
+  const scope =
+    scopes.length === 1
+      ? scopes[0]
+      : scopes.length === 0 && nativeScopes.length === 1
+        ? nativeScopes[0]
+        : null;
   const cells = Array.from<any>(
     scope
-      ? scope.querySelectorAll('[data-testid="UserCell"]')
+      ? scope.querySelectorAll(
+          nativeScopes.includes(scope)
+            ? 'ul > li > [role="link"][aria-labelledby]'
+            : '[data-testid="UserCell"]',
+        )
       : document.querySelectorAll(
           'main [data-testid="primaryColumn"] [data-testid="UserCell"]',
         ),
@@ -272,15 +308,24 @@ export function readPeople({
       : handles.length === 1 && !controlHandles.length
         ? String(handles[0])
         : null;
-    const badges = Array.from(
-      cell.querySelectorAll('svg[data-testid="icon-verified"]'),
-    ).filter(visible) as Element[];
+    const badges = [
+      ...new Set(
+        Array.from<Element>(
+          cell.querySelectorAll(
+            'svg[data-testid="icon-verified"],svg[aria-label="认证账号"],svg[aria-label="Verified account"]',
+          ),
+        ).filter(visible),
+      ),
+    ];
     const blue =
       badges.length === 1
-        ? [
-            getComputedStyle(badges[0]).color,
-            getComputedStyle(badges[0]).fill,
-          ].includes("rgb(29, 155, 240)")
+        ? badges[0].querySelector?.("use")
+          ? badges[0].querySelector("use")?.getAttribute("href") ===
+            "#icon-verified-premium-color"
+          : [
+              getComputedStyle(badges[0]).color,
+              getComputedStyle(badges[0]).fill,
+            ].includes("rgb(29, 155, 240)")
         : null;
     const labels = buttons.map((b: any) => b.label);
     const relationship = !handle
@@ -324,15 +369,19 @@ export function readPeople({
       url: handle ? "https://x.com/" + handle : null,
       blue,
       relationship,
-      followsYou: Array.from<any>(
-        cell.querySelectorAll('[data-testid="userFollowIndicator"]'),
-      )
-        .filter(visible)
-        .some((e: any) =>
-          /^(?:关注了你|Follows you)$/i.test(
-            e.innerText?.trim() ?? e.textContent?.trim() ?? "",
+      followsYou:
+        (nativeScopes.includes(scope) &&
+          bound &&
+          relationship === "follows-you") ||
+        Array.from<any>(
+          cell.querySelectorAll('[data-testid="userFollowIndicator"]'),
+        )
+          .filter(visible)
+          .some((e: any) =>
+            /^(?:关注了你|Follows you)$/i.test(
+              e.innerText?.trim() ?? e.textContent?.trim() ?? "",
+            ),
           ),
-        ),
       biography,
     };
   });
@@ -401,6 +450,7 @@ export function readPeople({
     page: location.href,
     people,
     listBound: Boolean(scope),
+    layout: nativeScopes.includes(scope) ? "native" : "legacy",
     atListStart: listStart(),
     scrollAnchor:
       anchorHandles.length === 1
