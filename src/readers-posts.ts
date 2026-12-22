@@ -9,15 +9,25 @@ export function readArticlePreviews({ limit = 20 }: any = {}): any[] {
     main?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [],
   )) {
     if (!anchor.getClientRects().length) continue;
-    const primary = anchor.getAttribute("href") ?? "";
+    let primary;
+    try {
+      const href = anchor.getAttribute("href") ?? "";
+      if (!href.startsWith("/") && !/^https:\/\//i.test(href)) continue;
+      const url = new URL(href, location.origin);
+      if (url.origin !== "https://x.com" || url.origin !== location.origin)
+        continue;
+      primary = url.pathname;
+    } catch {
+      continue;
+    }
     const match = primary.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)$/);
     const text = anchor.innerText?.trim() ?? "";
     if (!match || !/^(?:文章|Article)\s*\n/.test(text)) continue;
     const body = text.replace(/^(?:文章|Article)\s*\n/, "").trim();
     if (!body) continue;
-    if (rows.has(primary) && rows.get(primary).body !== body)
-      conflicts.add(primary);
-    rows.set(primary, {
+    const key = primary.toLowerCase();
+    if (rows.has(key) && rows.get(key).body !== body) conflicts.add(key);
+    rows.set(key, {
       id: match[2],
       author: match[1],
       primary,
@@ -29,7 +39,7 @@ export function readArticlePreviews({ limit = 20 }: any = {}): any[] {
     });
   }
   return [...rows.values()]
-    .filter((row) => !conflicts.has(row.primary))
+    .filter((row) => !conflicts.has(row.primary.toLowerCase()))
     .slice(0, limit);
 }
 

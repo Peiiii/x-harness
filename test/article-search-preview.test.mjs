@@ -15,7 +15,11 @@ function observe(links) {
     JSON.stringify(
       runInNewContext(
         "(" + readers.readArticlePreviews.toString() + ")({limit:20})",
-        { document: { querySelector: () => main } },
+        {
+          URL,
+          location: { origin: "https://x.com" },
+          document: { querySelector: () => main },
+        },
       ),
     ),
   );
@@ -52,4 +56,27 @@ test("ambiguous duplicate Article bodies are not arbitrarily chosen", () => {
     ]),
     [],
   );
+});
+
+test("same-origin absolute Article permalinks retain their canonical identity", () => {
+  const rows = observe([
+    [
+      "https://x.com/builder/status/123?ref=source",
+      "Article\nA visible preview",
+    ],
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].primary, "/builder/status/123");
+  assert.equal(rows[0].needsExpansion, true);
+});
+
+test("case-equivalent Article identities are deduplicated and ambiguous relative paths are rejected", () => {
+  assert.equal(
+    observe([
+      ["/Builder/status/123", "Article\nOne"],
+      ["/builder/status/123", "Article\nOne"],
+    ]).length,
+    1,
+  );
+  assert.deepEqual(observe([["builder/status/123", "Article\nOne"]]), []);
 });
