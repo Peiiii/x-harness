@@ -1,5 +1,5 @@
 /** Compatibility exports only. Implementation owners are task-specific modules. */
-export { readPosts, changes } from "./readers-posts.js";
+export { readPosts, readArticlePreviews, changes } from "./readers-posts.js";
 export { readAX } from "./readers-ax-parser.js";
 export { createAXTabHarness, createAXHarness } from "./readers-ax-host.js";
 export {

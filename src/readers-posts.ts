@@ -1,3 +1,38 @@
+// Preview cards do not establish the full body or publication time.
+export function readArticlePreviews({ limit = 20 }: any = {}): any[] {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50)
+    throw Error("limit must be 1..50");
+  const main = document.querySelector("main");
+  const rows = new Map<string, any>();
+  const conflicts = new Set<string>();
+  for (const anchor of Array.from(
+    main?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? [],
+  )) {
+    if (!anchor.getClientRects().length) continue;
+    const primary = anchor.getAttribute("href") ?? "";
+    const match = primary.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)$/);
+    const text = anchor.innerText?.trim() ?? "";
+    if (!match || !/^(?:文章|Article)\s*\n/.test(text)) continue;
+    const body = text.replace(/^(?:文章|Article)\s*\n/, "").trim();
+    if (!body) continue;
+    if (rows.has(primary) && rows.get(primary).body !== body)
+      conflicts.add(primary);
+    rows.set(primary, {
+      id: match[2],
+      author: match[1],
+      primary,
+      body,
+      datetime: null,
+      contentKind: "article",
+      needsExpansion: true,
+      missing: ["datetime", "full-article-body"],
+    });
+  }
+  return [...rows.values()]
+    .filter((row) => !conflicts.has(row.primary))
+    .slice(0, limit);
+}
+
 // Self-contained, read-only DOM function for cua_repl's documented evaluate.
 export function readPosts({
   offset = 0,
