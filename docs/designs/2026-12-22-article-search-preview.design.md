@@ -4,7 +4,7 @@ A visible Article card can expose an exact public status link and a summary with
 
 Add the self-contained, read-only `readArticlePreviews` diagnostic reader. It accepts visible same-origin relative or absolute status permalinks with an explicit Article label, rejects ambiguous duplicate bodies, and returns the real author/ID plus visible preview. `contentKind: article`, `needsExpansion: true`, and an unknown publication time distinguish discovery evidence from a complete body. It does not navigate, click, infer timestamps, or authorize a platform action.
 
-The consumer search adapter combines these previews with ordinary SDK rows, preferring existing rows for identical permalinks. Existing actor/route/query binding, full-body reads, account refusals, and cooldown rules remain in force.
+The consumer search adapter combines these previews with ordinary SDK rows, preferring existing rows with a nonempty usable body for identical permalinks. Empty native Article skeletons must not suppress a usable preview before being filtered out themselves. Existing actor/route/query binding, full-body reads, account refusals, and cooldown rules remain in force.
 
 Acceptance:
 
