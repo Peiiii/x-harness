@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DOMEditing } from "../dist/browser-dom-editing.js";
 
-function setup({ uploadDelay = 0, mediaDelay = 0, afterSave = [] } = {}) {
+function setup({
+  uploadDelay = 0,
+  mediaDelay = 0,
+  afterSave = [],
+  native = false,
+} = {}) {
   let uploaded = 0,
     stage = "composer",
     value = "",
@@ -12,7 +17,14 @@ function setup({ uploadDelay = 0, mediaDelay = 0, afterSave = [] } = {}) {
     images: uploaded ? [{}] : [],
     buttons: [
       { label: "添加照片或视频" },
-      ...(uploaded ? [{ label: "编辑媒体" }] : []),
+      ...(uploaded
+        ? native
+          ? [
+              { label: "编辑 portrait.png" },
+              { label: saves ? "图片描述：" + value : "添加 描述" },
+            ]
+          : [{ label: "编辑媒体" }]
+        : []),
     ],
   });
   const session = {
@@ -20,8 +32,13 @@ function setup({ uploadDelay = 0, mediaDelay = 0, afterSave = [] } = {}) {
   };
   const media = () => ({
     needsStateCheck: false,
+    ...(native ? { mediaLayout: "native-alt" } : {}),
     controls: [
-      { role: "tab", label: "编辑图片描述" },
+      {
+        role: "tab",
+        label: native ? "ALT" : "编辑图片描述",
+        ...(native ? { selected: true } : {}),
+      },
       { role: "button", label: "保存" },
     ],
     fields: [{ label: "描述", value }],
@@ -31,6 +48,13 @@ function setup({ uploadDelay = 0, mediaDelay = 0, afterSave = [] } = {}) {
     filter: () => locator(role, name),
     nth: () => locator(role, name),
     waitFor: async ({ timeoutMs }) => {
+      if (native && stage === "composer" && role === "button")
+        assert.ok(
+          composer().buttons.some((b) =>
+            name instanceof RegExp ? name.test(b.label) : b.label === name,
+          ),
+          "requested button was not observed",
+        );
       if (stage === "composer" && timeoutMs < uploadDelay)
         throw Error("media still uploading");
       if (stage === "media" && timeoutMs < mediaDelay)
@@ -43,7 +67,7 @@ function setup({ uploadDelay = 0, mediaDelay = 0, afterSave = [] } = {}) {
       if (name === "保存") {
         stage = "composer";
         saves++;
-      } else if (role === "button" && /编辑/.test(String(name)))
+      } else if (role === "button" && /编辑|描述/.test(String(name)))
         stage = "media";
     },
   });
@@ -84,6 +108,21 @@ const asset = {
   path: "/synthetic/portrait.png",
   alt: "complete image description",
 };
+test("native filename media controls use the observed direct ALT entry without a legacy edit label", async () => {
+  const x = setup({ native: true });
+  const result = await x.editor.attachAssets({ assets: [asset] });
+  assert.equal(result.completed, true);
+  assert.deepEqual(x.counts(), { uploaded: 1, saves: 1 });
+});
+test("native ALT save survives the closing-dialog frame and the saved-description label", async () => {
+  const x = setup({
+    native: true,
+    afterSave: [{ needsStateCheck: true, images: [], buttons: [] }],
+  });
+  const result = await x.editor.attachAssets({ assets: [asset] });
+  assert.equal(result.completed, true);
+  assert.deepEqual(x.counts(), { uploaded: 1, saves: 1 });
+});
 test("slow media preview becomes ready within the bounded upload wait", async () => {
   const x = setup({ uploadDelay: 14000 });
   const result = await x.editor.attachAssets({ assets: [asset] });

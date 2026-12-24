@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Native image ALT preparation (2026-12-24)
+
+Support the observed direct description entry and same-route Edit media/selected ALT dialog, including the saved-description label and closing animation. Keep legacy media ordering and full ALT verification; no reupload or submission is added. See the native-media-alt design. Consumer private-draft persistence, immutable SDK adoption and original scheduled publication are separate acceptance boundaries. Include with the consolidated native reader/editor maintenance bundle.
+
 ## Native profile photo toolbar (2026-12-24)
 
 A named relationship control inside the bound profile header may precede its h1. Preserve exact target, visible/enabled state, unique header identity and position before the tabs; unrelated preceding controls remain rejected. Build/types/contracts, changed-file format and1831 regression checks pass. The consumer-owned captured header replays before=false/after=true in an offline isolated browser without X navigation. See the native-profile-toolbar design. Immutable build adoption and natural business acceptance remain separate; consolidate public release with the reader maintenance bundle.

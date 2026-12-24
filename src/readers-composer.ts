@@ -157,8 +157,6 @@ export function readComposer(): any {
 }
 
 export function readMediaEditor(): any {
-  if (location.pathname !== "/compose/post/media")
-    return { needsStateCheck: true, missing: ["media-route-not-found"] };
   const visible = (el: any) =>
     el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"]');
   const dialogs = Array.from<any>(
@@ -182,6 +180,10 @@ export function readMediaEditor(): any {
       role: el.getAttribute("role") || "button",
       label: el.getAttribute("aria-label") || el.innerText,
       disabled: el.disabled === true,
+      ...(el.getAttribute("role") === "tab" &&
+      el.getAttribute("aria-selected") !== null
+        ? { selected: el.getAttribute("aria-selected") === "true" }
+        : {}),
     }));
   const fields = Array.from<any>(
     leaves[0].querySelectorAll('textarea,input,[role="textbox"]'),
@@ -192,6 +194,15 @@ export function readMediaEditor(): any {
       placeholder: el.getAttribute("placeholder"),
       value: el.value ?? el.innerText,
     }));
+  const native =
+    /^https:\/\/x\.com(?:\/|$)/.test(location.href) &&
+    dialogs.length > 0 &&
+    Array.from<any>(leaves[0].querySelectorAll("h1,h2,h3"))
+      .filter(visible)
+      .some((n) => /^(编辑媒体|Edit media)$/i.test(n.innerText.trim())) &&
+    controls.some((c) => c.role === "tab" && /^ALT$/i.test(c.label));
+  if (location.pathname !== "/compose/post/media" && !native)
+    return { needsStateCheck: true, missing: ["media-route-not-found"] };
   const ready =
     controls.some(
       (c: any) => c.role === "button" && /^(保存|Save)$/i.test(c.label),
@@ -201,13 +212,29 @@ export function readMediaEditor(): any {
         role === "tab" &&
         /^(编辑图片描述|Edit image description)$/i.test(label),
     );
+  const nativeReady =
+    native &&
+    fields.length === 1 &&
+    controls.some(
+      (c) => c.role === "tab" && /^ALT$/i.test(c.label) && c.selected,
+    ) &&
+    controls.filter(
+      (c) =>
+        c.role === "button" && /^(保存|Save)$/i.test(c.label) && !c.disabled,
+    ).length === 1;
   return {
     page: location.href,
     composerScope: dialogs.length ? "dialog" : "main",
     controls: controls.slice(0, 20),
     fields: fields.slice(0, 5),
-    needsStateCheck: !ready || controls.length > 20 || fields.length > 5,
-    missing: ready ? [] : ["media-editor-controls-not-ready"],
+    ...(native ? { mediaLayout: "native-alt" } : {}),
+    needsStateCheck:
+      !(native ? nativeReady : ready) ||
+      controls.length > 20 ||
+      fields.length > 5,
+    missing: (native ? nativeReady : ready)
+      ? []
+      : ["media-editor-controls-not-ready"],
     alerts: Array.from<any>(
       document.querySelectorAll<HTMLElement>('[role="alert"]'),
     )

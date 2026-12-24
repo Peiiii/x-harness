@@ -8,6 +8,7 @@ import {
 } from "./like-activation.js";
 import { sameHandle, sameText } from "./platform-rules.js";
 import { attachImage } from "./readers-actions.js";
+import { DOMMediaAlt } from "./browser-dom-media-alt.js";
 import { DOMPeopleReadRecovery } from "./browser-dom-people-retry.js";
 
 import type { DOMDependencies } from "./browser-dom-dependencies.js";
@@ -562,94 +563,12 @@ export class DOMEditing {
         value: { assets: [asset], mediaEvidence: composer.videos, composer },
       };
     }
-    await this.#tab.playwright
-      .getByRole("button", {
-        name: /^(?:编辑|Edit)(?:图片|照片|媒体| image| photo| media)?(?: \d+)?$/i,
-      })
-      .nth(command.imageIndex ?? 0)
-      .waitFor({ state: "visible", timeoutMs: 30000 });
-    const composer = await this.#observe({ view: "composer" });
-    const edits = composer.buttons.filter(
-      (b: any) =>
-        /^(?:编辑|Edit)(?:图片|照片|媒体| image| photo| media)?(?: \d+)?$/i.test(
-          b.label,
-        ) && !b.disabled,
-    );
-    const imageIndex = command.imageIndex ?? 0;
-    if (edits.length !== imageIndex + 1)
-      throw new Error("图片编辑入口数量与上传顺序不匹配");
-    const editLocator = this.#locator(
-      "button",
-      /^(?:编辑|Edit)(?:图片|照片|媒体| image| photo| media)?(?: \d+)?$/i,
-    ).filter({ visible: true });
-    if ((await editLocator.count()) !== edits.length)
-      throw new Error("图片编辑入口已变化");
-    await editLocator.nth(imageIndex).click();
-    try {
-      await this.#tab.playwright
-        .getByRole("tab", {
-          name: /^(编辑图片描述|Edit image description)$/i,
-        })
-        .filter({ visible: true })
-        .waitFor({ state: "visible", timeoutMs: 30000 });
-    } catch (error) {
-      const media = await this.#observe({ view: "media" });
-      const visibility = await this.#tab.playwright
-        .evaluate(() => document.visibilityState)
-        .catch(() => "unknown");
-      throw Error(
-        "Media ALT editor not ready: " +
-          JSON.stringify({
-            missing: media.missing,
-            controls: media.controls?.length,
-            fields: media.fields?.length,
-            visibility,
-          }),
-        { cause: error },
-      );
-    }
-    let media = await this.#observe({ view: "media" });
-    const tabControl = media.controls.find(
-      (c: any) =>
-        c.role === "tab" &&
-        /^(编辑图片描述|Edit image description)$/i.test(c.label),
-    );
-    if (!tabControl) throw new Error("ALT页签未观察");
-    await (await this.#unique(this.#locator("tab", tabControl.label))).click();
-    media = await this.#observe({ view: "media" });
-    if (media.needsStateCheck || media.fields.length !== 1)
-      throw new Error("ALT输入未唯一观察");
-    // The observation already proved one visible field inside the active media scope.
-    const input = this.#locator("textbox").filter({ visible: true });
-    await (await this.#unique(input)).fill(asset.alt);
-    media = await this.#observe({ view: "media" });
-    if (media.fields[0]?.value !== asset.alt) throw new Error("ALT全文不匹配");
-    const save = media.controls.filter(
-      (c: any) =>
-        c.role === "button" && /^(保存|Save)$/i.test(c.label) && !c.disabled,
-    );
-    if (save.length !== 1) throw new Error("ALT保存入口不唯一");
-    await (await this.#unique(this.#locator("button", save[0].label))).click();
-    let after = await this.#observe({ view: "composer" });
-    if (
-      !after.alerts?.length &&
-      (after.needsStateCheck || !after.images?.length)
-    ) {
-      await editLocator
-        .nth(imageIndex)
-        .waitFor({ state: "visible", timeoutMs: 30000 });
-      after = await this.#observe({ view: "composer" });
-    }
-    if (after.needsStateCheck || !after.images?.length)
-      throw new Error("上传图片未回到编辑器");
-    return {
-      completed: true,
-      value: {
-        assets: [{ path: asset.path, alt: asset.alt }],
-        mediaEvidence: media,
-        composer: after,
-      },
-    };
+    return new DOMMediaAlt({
+      tab: this.#tab,
+      observe: this.#observe,
+      locator: this.#locator,
+      unique: this.#unique,
+    }).complete(asset, command.imageIndex ?? 0);
     return { completed: false, loc, submittedEditor };
   }
   private async handleFollow(command: any) {

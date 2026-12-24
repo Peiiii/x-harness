@@ -48,3 +48,34 @@ test("independent media dialogs refuse ambiguous scope instead of borrowing back
   assert.equal(result.needsStateCheck, true);
   assert.deepEqual(Array.from(result.missing), ["media-scope-not-unique"]);
 });
+test("a native ALT dialog stays on the original X route and requires its selected ALT scope", () => {
+  const { f } = fixture();
+  const Node = f.inner.constructor;
+  const field = new Node("textarea", { "aria-label": "描述" }, "");
+  field.value = "";
+  const alt = new Node("div", { role: "tab", "aria-selected": "true" }, "ALT");
+  const title = new Node("h2", {}, "编辑媒体");
+  f.inner.children = [title, field, alt, new Node("button", {}, "保存")];
+  for (const n of f.inner.children) n.parentElement = f.inner;
+  let site = "https://x.com/home";
+  const read = () =>
+    runInNewContext("(" + readMediaEditor.toString() + ")()", {
+      document: f.document,
+      location: { pathname: "/home", href: site },
+    });
+  assert.equal(read().needsStateCheck, false);
+  assert.equal(read().mediaLayout, "native-alt");
+  alt.attrs["aria-selected"] = "false";
+  assert.equal(read().needsStateCheck, true);
+  alt.attrs["aria-selected"] = "true";
+  title.text = "Another dialog";
+  assert.equal(read().needsStateCheck, true);
+  title.text = "编辑媒体";
+  site = "https://example.test/home";
+  assert.equal(read().needsStateCheck, true);
+  site = "https://x.com/home";
+  const extra = new Node("textarea", {}, "other");
+  extra.parentElement = f.inner;
+  f.inner.children.push(extra);
+  assert.equal(read().needsStateCheck, true);
+});

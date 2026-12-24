@@ -29,7 +29,18 @@ export function composerFixture({
     selector.split(",").some((part) => {
       const s = part.trim();
       if (
-        ["main", "button", "a", "img", "video", "textarea", "input"].includes(s)
+        [
+          "main",
+          "button",
+          "a",
+          "img",
+          "video",
+          "textarea",
+          "input",
+          "h1",
+          "h2",
+          "h3",
+        ].includes(s)
       )
         return node.tagName.toLowerCase() === s;
       if (s === 'button:not([data-testid="twitterArticleRichTextView"] button)')
