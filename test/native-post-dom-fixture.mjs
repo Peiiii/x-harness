@@ -9,7 +9,16 @@ export function nativePostFixture({ popup = false, duplicate = false } = {}) {
     css.split(",").some((part) => {
       const s = part.trim();
       if (
-        ["article", "time", "button", "video", "main", "span", "a"].includes(s)
+        [
+          "article",
+          "time",
+          "button",
+          "video",
+          "main",
+          "span",
+          "a",
+          "img",
+        ].includes(s)
       )
         return n.tag === s;
       if (s === 'a[href*="/status/"]')

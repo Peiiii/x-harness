@@ -237,9 +237,25 @@ export function readPosts({
               : [],
         }
       : undefined;
-    const images = Array.from<any>(
-      a.querySelectorAll('[data-testid="tweetPhoto"] img'),
-    )
+    // Native photos bind to this post's exact media permalink; avatars,
+    // article covers and quoted-post photos cannot establish uploaded media.
+    const nativeImages = Array.from<any>(a.querySelectorAll("img")).filter(
+      (img: any) => {
+        const href = img.closest("a[href]")?.getAttribute("href");
+        return (
+          primary &&
+          new RegExp("^" + primary + "/photo/[1-4]$").test(href ?? "")
+        );
+      },
+    );
+    const images = [
+      ...new Set<any>([
+        ...Array.from<any>(
+          a.querySelectorAll('[data-testid="tweetPhoto"] img'),
+        ),
+        ...nativeImages,
+      ]),
+    ]
       .filter(visible)
       .map((img: any) => ({
         alt: img.getAttribute("alt"),

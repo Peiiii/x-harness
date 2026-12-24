@@ -21,3 +21,7 @@ Native media recognition requires the X origin, a unique active dialog, the exac
 - MEDIA-ALT-05: the consumer restores its original scheduler/configuration and verifies the original due image post under its original action ID. Private preparation is not public business acceptance.
 
 Real accounts, files and browser evidence remain consumer-owned. A verified local build unblocks the consumer; public package publication follows the consolidated maintenance release.
+
+## Public photo observation
+
+The original scheduled publication exposed a second compatibility boundary: native photos use exact `/author/status/id/photo/n` links without legacy `tweetPhoto` containers. Public observation now includes only native images linked to the current post's own primary permalink, preserving their complete ALT. Avatars, article covers and other posts' photos remain excluded. The consumer's media-readiness wait must also bind the exact native permalink without requiring a legacy `time` descendant. This does not authorize a resend of an already submitted unknown action; reconciliation keeps the original ID and intent.

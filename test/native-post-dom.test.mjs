@@ -270,3 +270,34 @@ test("a localized quoted body inside another post link cannot become the owning 
   );
   assert.equal(surface.bodies[0].body, null);
 });
+
+test("native photos retain original ALT and exclude avatars, article covers and quoted media", () => {
+  const f = nativePostFixture();
+  const N = f.body.constructor;
+  const photo = new N("img", {
+    alt: "Original complete description",
+    src: "https://pbs.twimg.com/media/synthetic.jpg",
+  });
+  const own = new N("a", { href: "/Writer/status/" + f.id + "/photo/1" }, "", [
+    photo,
+  ]);
+  const quote = new N("a", { href: "/Other/status/999/photo/1" }, "", [
+    new N("img", { alt: "Quote", src: "quote" }),
+  ]);
+  const avatar = new N("a", { href: "/Writer" }, "", [
+    new N("img", { alt: "Avatar", src: "avatar" }),
+  ]);
+  for (const node of [
+    own,
+    quote,
+    avatar,
+    new N("img", { alt: "Cover", src: "cover" }),
+  ]) {
+    node.parentElement = f.article;
+    f.article.children.push(node);
+  }
+  const images = read(f).posts[0].images;
+  assert.equal(images.length, 1);
+  assert.equal(images[0].alt, "Original complete description");
+  assert.equal(images[0].src, "https://pbs.twimg.com/media/synthetic.jpg");
+});
