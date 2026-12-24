@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Native profile photo toolbar (2026-12-24)
+
+A named relationship control inside the bound profile header may precede its h1. Preserve exact target, visible/enabled state, unique header identity and position before the tabs; unrelated preceding controls remain rejected. Build/types/contracts, changed-file format and1831 regression checks pass. The consumer-owned captured header replays before=false/after=true in an offline isolated browser without X navigation. See the native-profile-toolbar design. Immutable build adoption and natural business acceptance remain separate; consolidate public release with the reader maintenance bundle.
+
 ## Native profile header observation (2026-12-20)
 
 readProfile recognizes the observed native h1/handle/photo/counter header and one exact named relationship control before the profile tabs. Header premium/inbound facts are independently scoped; suggestions/articles/sticky badges do not supply them. It exposes a visible profile identity and observed control reference without inventing a numeric user ID; missing inbound evidence staysunknown. Existing legacy behavior remains, including standalone serialization without URL globals when no native header exists.1816/1816 checks pass; two original captured profile HTMLs replay before=false/after=true in an isolated offline browser. Consumer activation/unknown reconciliation and actual natural following acceptance are separate. Consolidate with the native reader bundle; no npm release claimed here.

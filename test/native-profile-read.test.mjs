@@ -41,6 +41,25 @@ test("native positive inbound is explicit; missing indicator never proves a nega
     "unknown",
   );
 });
+test("a relationship toolbar inside the bound profile header may precede its name", () => {
+  const r = read({ label: "正在关注 @Builder", inbound: true }, (f) => {
+    f.frame.children = f.frame.children.filter((n) => n !== f.control);
+    const header = f.photo.parentElement;
+    header.children.splice(1, 0, f.control);
+    f.control.parentElement = header;
+  });
+  assert.equal(r.identityConfirmed, true);
+  assert.equal(r.relationship, "following");
+  assert.equal(r.inboundRelationship, "follows-you");
+  assert.equal(r.profileControl.operation, "unfollow");
+});
+test("an unrelated control preceding the bound header cannot supply profile identity", () => {
+  const r = read({}, (f) => {
+    f.frame.children = f.frame.children.filter((n) => n !== f.control);
+    f.frame.children.unshift(f.control);
+  });
+  assert.equal(r.identityConfirmed, false);
+});
 test("wrong route, duplicate profile/header/control and missing target links cannot authorize a native profile", () => {
   assert.equal(read({ url: "https://x.com/Other" }).identityConfirmed, false);
   for (const mutate of [

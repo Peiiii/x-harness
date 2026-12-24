@@ -86,7 +86,8 @@ export function readProfile({ handle }: any = {}): any {
       (button: any) =>
         outside(button) &&
         !button.disabled &&
-        Boolean(name.compareDocumentPosition(button) & 4) &&
+        (details.contains(button) ||
+          Boolean(name.compareDocumentPosition(button) & 4)) &&
         Boolean(button.compareDocumentPosition(tabs[0]) & 4) &&
         new RegExp(
           "^(?:关注|回关|取消关注|正在关注|Follow|Follow back|Following|Unfollow) @" +
