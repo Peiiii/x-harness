@@ -95,3 +95,68 @@ test("search page uncertainty retains its original cause and cannot become a pub
   );
   assert.equal(value.needsStateCheck, true);
 });
+
+test("receipt search uses a complete opening phrase and still verifies the full approved body", async () => {
+  const text =
+    "A short familiar opening sentence.\n\n" + "longword ".repeat(20) + "Token";
+  let query;
+  const verify = new OriginalSearchVerification(
+    async () => {
+      throw Error("receipt timeout");
+    },
+    async (args) => {
+      query = args.query;
+      return {
+        page: "https://x.com/search?q=" + encodeURIComponent(query),
+        query,
+        fresh: true,
+        accountHandle: "owner",
+        alerts: [],
+        sources: [
+          {
+            id: "222",
+            url: "https://x.com/owner/status/222",
+            author: "owner",
+            body: "A short familiar opening sentence.",
+            datetime: "2026-12-20T01:01:00Z",
+          },
+        ],
+      };
+    },
+    () => Date.parse("2026-12-20T02:00:00Z"),
+  );
+  const result = await verify.verify({ ...action, text });
+  assert.equal(
+    query,
+    'from:owner "A short familiar opening sentence." since:2026-12-20',
+  );
+  assert.equal(result.verified, false);
+  assert.equal(result.publicId, null);
+});
+
+test("a bounded query never ends with half an ASCII token", async () => {
+  const text =
+    "word ".repeat(11) + "ExtraLongAsciiTokenThatCrossesTheQueryBoundary";
+  let query;
+  const verify = new OriginalSearchVerification(
+    async () => {
+      throw Error("receipt timeout");
+    },
+    async (args) => {
+      query = args.query;
+      return {
+        page: "https://x.com/search?q=" + encodeURIComponent(query),
+        query,
+        fresh: true,
+        accountHandle: "owner",
+        sources: [],
+      };
+    },
+    () => Date.parse("2026-12-20T02:00:00Z"),
+  );
+  await verify.verify({ ...action, text });
+  assert.equal(
+    query,
+    'from:owner "' + "word ".repeat(11).trim() + '" since:2026-12-20',
+  );
+});

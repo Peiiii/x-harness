@@ -43,12 +43,18 @@ export class OriginalSearchVerification {
         throw error;
       failure = error.message;
     }
-    const phrase = action.text
-      .split(/\n+/)
-      .sort((a: string, b: string) => b.length - a.length)[0]
+    const paragraph =
+      action.text
+        .split(/\n+/)
+        .map((p: string) => p.trim())
+        .find((p: string) => p.length >= 8) ?? action.text.trim();
+    const sentence = paragraph
+      .split(/(?<=[。！？!?])/u)[0]
       .replace(/"/g, "")
-      .trim()
-      .slice(0, 100);
+      .trim();
+    let phrase = sentence.slice(0, 64);
+    if (/\w$/.test(phrase) && /\w/.test(sentence[phrase.length] ?? ""))
+      phrase = phrase.replace(/\w+$/, "").trim();
     if (!phrase)
       return (
         original ?? { verified: false, missing: ["search-phrase-unavailable"] }
