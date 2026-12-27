@@ -375,7 +375,33 @@ export function readPosts({
           ),
       )
     : [];
+  const postSurface = () => {
+    const mains = Array.from<any>(document.querySelectorAll("main")).filter(
+      visible,
+    );
+    const main = mains.length === 1 ? mains[0] : null;
+    const editor =
+      main?.querySelectorAll(
+        '[contenteditable="true"],textarea,input,[role="textbox"]',
+      ).length > 0;
+    return {
+      documentTitle: String(document.title ?? "").slice(0, 160),
+      readyState: document.readyState,
+      visibleMainCount: mains.length,
+      visibleRoleArticles: Array.from<any>(
+        document.querySelectorAll('[role="article"]'),
+      ).filter(visible).length,
+      ...(editor
+        ? { editorTextOmitted: true }
+        : main
+          ? { mainText: main.innerText?.slice(0, 640) }
+          : {}),
+    };
+  };
   return {
+    ...(!all.length && !emptyEvidence.length
+      ? { postSurface: postSurface() }
+      : {}),
     ...(retry.length === 1
       ? {
           loadError: {
