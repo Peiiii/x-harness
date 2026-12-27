@@ -767,6 +767,8 @@ export type HarnessOptions = (
   originalContentGuard?: OriginalContentGuard;
   /** Stop new original activation cooperatively; submitted receipt recovery stays readable. */
   originalSignal?: AbortSignal;
+  /** Wall-clock stop boundary in milliseconds; checked even if timer delivery is delayed. */
+  originalDeadline?: number;
   originalPostActivation?: "click" | "keyboard";
   /** Separate owned tab for original publication baseline and receipt reads. */
   publicationReadTab?: () => Promise<CuaTab>;

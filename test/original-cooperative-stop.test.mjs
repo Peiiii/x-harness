@@ -86,3 +86,73 @@ for (const independent of [false, true, "parallel"]) {
     });
   }
 }
+
+for (const mode of ["shared", "independent", "parallel"]) {
+  for (const phase of ["baseline", "preparation"])
+    test(`wall-clock stop without a delivered timer: ${mode}/${phase}`, async (t) => {
+      const f = fixture(t, { planned: [0, 1, 0], actionKinds: ["original"] });
+      let at = NOW;
+      const signal = new AbortController().signal,
+        find = f.platform.findSubmission;
+      f.platform.findSubmission = async (a, context) => {
+        const value = await find(a, context);
+        if (phase === "baseline" && context?.phase === "baseline")
+          at = NOW + 1000;
+        return value;
+      };
+      f.platform.submitPost = async (action) => {
+        at = NOW + 1000;
+        await action.beforeSubmit();
+        assert.fail("deadline activation must be rejected");
+      };
+      const api = createBusinessHarness({
+        store: f.store,
+        platform: f.platform,
+        clock: () => at,
+        originalSignal: signal,
+        originalDeadline: NOW + 1000,
+        ...(mode === "parallel"
+          ? {
+              executor: {
+                id: "publisher",
+                tabId: "owned",
+                scopeKinds: ["original"],
+                evidenceRef: f.proof,
+              },
+            }
+          : {}),
+      });
+      await api.publishPost({
+        taskId: "round-1",
+        draftPath: f.draft,
+        ...(mode === "independent"
+          ? {
+              independentExecution: {
+                tabId: "owned",
+                evidenceRef: f.proof,
+                scopeEvidenceRef: f.proof,
+              },
+            }
+          : {}),
+      });
+      const state = (await f.store.load()).state;
+      assert.equal(signal.aborted, false);
+      assert.equal(state.actions[0].status, "prepared");
+      assert.equal(f.writes.length, 0);
+      assert.equal(state.items[1].unknown, 0);
+      assert.equal(state.attempts.length, phase === "baseline" ? 0 : 1);
+    });
+}
+test("invalid original deadlines cannot create a write harness", (t) => {
+  const f = fixture(t, { planned: [0, 1, 0], actionKinds: ["original"] });
+  for (const originalDeadline of [0, -1, 1.5, Infinity, NaN])
+    assert.throws(
+      () =>
+        createBusinessHarness({
+          store: f.store,
+          platform: f.platform,
+          originalDeadline,
+        }),
+      /invalid-original-deadline/,
+    );
+});

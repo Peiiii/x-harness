@@ -3,6 +3,7 @@ import type { BoundaryRecord } from "./boundary.js";
 export interface BusinessDependencies {
   originalContentGuard?: import("./types.js").OriginalContentGuard;
   originalSignal?: AbortSignal;
+  originalDeadline?: number;
   media?: import("./post-media.js").PostMedia;
   screenshots?: import("./account-screenshots.js").AccountScreenshots;
   platform: BoundaryRecord;

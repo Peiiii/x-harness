@@ -15,6 +15,7 @@ export type HostConnectionOptions = Pick<
   | "executor"
   | "originalContentGuard"
   | "originalSignal"
+  | "originalDeadline"
   | "runtimeIdentity"
   | "nativeReadFallback"
   | "originalPostActivation"

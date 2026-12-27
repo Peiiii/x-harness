@@ -84,6 +84,7 @@ export class GrowthHarness {
     executor,
     originalContentGuard,
     originalSignal,
+    originalDeadline,
   }: any = {}) {
     this.#platform = platform;
     this.#store = store;
@@ -127,8 +128,15 @@ export class GrowthHarness {
     this.#project = project;
     this.#capability = capability;
     this.#waitBudget = waitBudget;
+    if (
+      originalDeadline !== undefined &&
+      (!Number.isSafeInteger(originalDeadline) || originalDeadline <= 0)
+    )
+      throw Error("invalid-original-deadline");
     this.#guardInput = (state, action, execution) =>
-      action?.kind === "original" && originalSignal?.aborted
+      action?.kind === "original" &&
+      (originalSignal?.aborted ||
+        (originalDeadline !== undefined && this.#clock() >= originalDeadline))
         ? "original-execution-aborted"
         : guardInput(state, action, execution);
     const { load, save, result, settleProof, releaseSession } =
