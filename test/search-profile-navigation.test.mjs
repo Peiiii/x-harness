@@ -324,7 +324,7 @@ test("original refresh waits for the reviewed candidate rather than an early pin
     evidenceRef: "synthetic",
     expectedText: "reviewed candidate",
   });
-  assert.equal(expected, "reviewed candidate");
+  assert.ok(expected.test("reviewed   candidate"));
   assert.equal(waits, 1);
 });
 

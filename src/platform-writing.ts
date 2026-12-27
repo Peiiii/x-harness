@@ -1,6 +1,7 @@
 import { readArticleReplyWindow } from "./article-reply-receipt.js";
 import type { PlatformDependencies } from "./platform-dependencies.js";
 import { publicationTime } from "./publication-time.js";
+import { hasCollapsedOriginalPrefix } from "./original-receipt-prefix.js";
 import {
   xURL,
   sameHandle,
@@ -345,25 +346,34 @@ export class PlatformWriting {
     const candidates = (value.posts ?? []).filter(
       (p: any) =>
         sameHandle(p.author, action.accountHandle) &&
-        samePublishedText(p.body, action.text, p.bodyWithLinkProtocols) &&
+        ((samePublishedText(p.body, action.text, p.bodyWithLinkProtocols) &&
+          !p.needsExpansion) ||
+          (value.fresh === true &&
+            sameHandle(value.accountHandle, action.accountHandle) &&
+            Number.isFinite(Date.parse(value.observedAt)) &&
+            hasCollapsedOriginalPrefix(action, p))) &&
         /^\d+$/.test(p.id ?? "") &&
-        !(action.beforeIds ?? []).includes(p.id) &&
-        !p.needsExpansion,
+        !(action.beforeIds ?? []).includes(p.id),
     );
     if (
       candidates.length !== 1 ||
-      Number.isFinite(publicationTime(candidates[0]))
+      (!candidates[0].needsExpansion &&
+        Number.isFinite(publicationTime(candidates[0])))
     )
       return value;
     const post = candidates[0];
-    if (
-      !post.primary ||
-      xURL(new URL(post.primary, value.page).href).pathname.toLowerCase() !==
-        `/${action.accountHandle}/status/${post.id}`.toLowerCase()
-    )
+    try {
+      if (
+        !post.primary ||
+        xURL(new URL(post.primary, value.page).href).pathname.toLowerCase() !==
+          `/${action.accountHandle}/status/${post.id}`.toLowerCase()
+      )
+        return value;
+    } catch {
       return value;
+    }
     // A relative timeline label is insufficient; open only its unique observed permalink.
-    return this.#readPost({
+    const detail = await this.#readPost({
       postId: post.id,
       url: new URL(post.primary, value.page).href,
       evidenceRef: {
@@ -371,7 +381,33 @@ export class PlatformWriting {
         publicId: post.id,
         observedAt: value.observedAt,
       },
+      ...(post.needsExpansion
+        ? { expand: true, resolveQuote: Boolean(action.quoteTarget) }
+        : {}),
     });
+    if (post.needsExpansion) {
+      let route = false;
+      try {
+        route =
+          xURL(detail.page).href.toLowerCase() ===
+          new URL(post.primary, value.page).href.toLowerCase();
+      } catch {}
+      if (
+        !route ||
+        detail.fresh !== true ||
+        !sameHandle(detail.accountHandle, action.accountHandle) ||
+        detail.needsStateCheck ||
+        detail.alerts?.length ||
+        !Number.isFinite(Date.parse(detail.observedAt)) ||
+        Date.parse(detail.observedAt) < Date.parse(value.observedAt)
+      )
+        return value;
+      return {
+        ...detail,
+        posts: (detail.posts ?? []).filter((p: any) => p.id === post.id),
+      };
+    }
+    return detail;
   }
   private replyReceiptCandidate(
     action: any,
@@ -656,6 +692,10 @@ export class PlatformWriting {
   }
   private matchesContent(post: any, action: any) {
     return (
+      (action.kind !== "original" ||
+        (post.replyToId == null &&
+          (action.quoteTarget ||
+            (!post.quoteSource && !post.quoteCards?.length)))) &&
       sameHandle(post.author, action.accountHandle) &&
       samePublishedText(post.body, action.text, post.bodyWithLinkProtocols) &&
       /^\d+$/.test(post.id ?? "") &&

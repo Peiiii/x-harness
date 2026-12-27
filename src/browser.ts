@@ -399,6 +399,7 @@ export const atomicObservationCode = `(query) => {
   const readers = { posts:readPosts, people:readPeople, person:readProfile, composer:readComposer, media:readMediaEditor, navigation:readNavigation, menu:readMenu, account:()=>({}) };
   if (!readers[query.view]) throw new Error('未封装的DOM视图');
   const raw = readers[query.view](query);
+  if(query.view==='posts') raw.hasUnsavedEditor=[...document.querySelectorAll('textarea,[contenteditable="true"],input[type="file"]')].some(node=>node.files?.length || (typeof node.value==='string'?node.value:node.innerText??node.textContent??'').trim()) || [...document.querySelectorAll('[data-testid="attachments"]')].some(node=>!node.closest('article'));
   if(query.view==='account' && query.readinessSurface===true) {
     try {
       const inspected=readPosts({limit:query.readinessLocator?5:1});

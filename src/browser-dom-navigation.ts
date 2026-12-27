@@ -1,5 +1,6 @@
 import { BrowserReadDeadline } from "./browser-read-deadline.js";
 import { xURL, handlePattern } from "./platform-rules.js";
+import { receiptReadinessHint } from "./original-receipt-prefix.js";
 
 import type { DOMDependencies } from "./browser-dom-dependencies.js";
 export class DOMNavigation {
@@ -763,13 +764,41 @@ export class DOMNavigation {
   }
   private async handleRefreshPosts(command: any) {
     this.#session.replyBinding = null;
+    const observed = this.#session.current?.result;
+    const originalView = this.#session.current?.query?.view;
     if (
       !command.evidenceRef ||
       xURL(await this.#tab.url()).href !== xURL(command.url).href
     )
       throw new Error("公开核验页面不匹配");
+    if (command.expectedText && observed?.hasUnsavedEditor === true)
+      throw Error("unsaved-editor-blocks-receipt-refresh");
     this.#session.current = null;
     const target = xURL(command.url);
+    if (
+      typeof command.expectedText === "string" &&
+      command.expectedText.trim() &&
+      originalView === "posts" &&
+      typeof observed?.accountHandle === "string" &&
+      handlePattern.test(observed.accountHandle) &&
+      observed?.hasUnsavedEditor === false &&
+      !observed.needsStateCheck &&
+      !observed.alerts?.length &&
+      observed.page === command.url &&
+      target.pathname.replace(/\/$/, "").toLowerCase() ===
+        "/" + observed.accountHandle.toLowerCase() &&
+      !target.search &&
+      !target.hash &&
+      typeof this.#tab.reload === "function"
+    ) {
+      await this.stage("original-receipt-reload", () => this.#tab.reload());
+      const card = this.#tab.playwright
+        .getByRole("article")
+        .filter({ hasText: receiptReadinessHint(command.expectedText) })
+        .first();
+      await this.handleWaitTargetContent(card, command.url);
+      return;
+    }
     const profileTab =
       !command.forceNavigation &&
       /^\/[A-Za-z0-9_]{1,15}\/?$/.test(target.pathname) &&
@@ -818,7 +847,9 @@ export class DOMNavigation {
     // A pinned card can render before the timeline. Wait for the reviewed
     // candidate when supplied; only the later full observation can verify it.
     const candidate = command.expectedText
-      ? articles.filter({ hasText: command.expectedText }).first()
+      ? articles
+          .filter({ hasText: receiptReadinessHint(command.expectedText) })
+          .first()
       : articles.first();
     try {
       if (ticket && ticket.text === command.expectedText)

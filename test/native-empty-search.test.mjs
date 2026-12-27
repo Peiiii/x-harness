@@ -12,6 +12,20 @@ import { nativePostFixture } from "./native-post-dom-fixture.mjs";
 const query = 'from:writer "Exact body" since:2026-11-01';
 const message = `没有找到“${query}”的结果`;
 const page = "https://x.com/search?q=" + encodeURIComponent(query);
+test("post observations retain only a dirty-editor boolean for safe receipt reload", () => {
+  const f = nativePostFixture();
+  const original = f.context.document.querySelectorAll.bind(f.context.document);
+  f.context.document.querySelectorAll = (css) =>
+    css === 'textarea,[contenteditable="true"],input[type="file"]'
+      ? [{ value: "private unsent draft" }]
+      : original(css);
+  const value = runInNewContext(
+    `(${atomicObservationCode})({view:"posts",limit:1})`,
+    f.context,
+  );
+  assert.equal(value.hasUnsavedEditor, true);
+  assert.ok(!JSON.stringify(value).includes("private unsent draft"));
+});
 test("an existing account readiness inspection captures bounded metadata without a second request or body disclosure", () => {
   const f = nativePostFixture();
   const ordinary = runInNewContext(

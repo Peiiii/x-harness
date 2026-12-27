@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Collapsed original receipt and independent reader freshness (2026-12-27)
+
+The original natural timeout required492 full reviewed characters while the observed matching collapsed card had194 display characters. Readiness and candidate discovery incorrectly depended on complete display text before detail expansion. Use a short escaped display hint and one unique fresh own new collapsed-prefix witness to read its exact observed detail; retain complete-body/native-time/actor/ID/quote/asset verification and reject unexpected original replies/quotes. A clean same-account profile read session may reload once with explicit atomic dirty-editor evidence, rather than reuse a client-only tab cache or depend on another instance's submission ticket. Pending drafts block refresh; no draft text is returned. Two immutable-baseline cases fail before repair; full1940 checks and Review pass. See collapsed-original-receipt design for installation and original natural recovery/new-publication gates. The rejected ARIA/CSS candidate remains withdrawn. Consolidate with the native reader maintenance bundle after verification; publisher credentials remain unavailable.
+
 ## DOM article readiness candidate rejected (2026-12-27)
 
 The accessible-role/CSS discrepancy reproduces on a synthetic aria-hidden article, but the installed candidate failed its original natural acceptance. Actual timeout metadata showed eight articles, ariaHidden=false and CSS visibility=visible; do not claim that ARIA caused this live failure. Revert the CSS wait changes and test-only adapters. Keep bounded role/style evidence and capture the actual locator's text/target condition in the existing inspection; a refreshed original may wait for the whole reviewed text, so counting any articles is insufficient. See dom-post-readiness design for the failed acceptance and retrospective. The original unknown action is preserved without resubmission.

@@ -1,0 +1,28 @@
+# Collapsed original receipts and independent reader freshness
+
+flow: bugfix; risk: L3; phase: validation; retrospective_state: pending. Contract: FOLD-RECEIPT-1227.
+
+## Observed cause
+
+An original normal receipt waited for492 reviewed characters while the same account's actual card displayed194 characters and needsExpansion=true. The reviewed prefix matched the observed new own post; its full raw/normalized text could not match in the collapsed layout. Original candidate discovery also required the entire body and no expansion before it would read the observed detail. These two conditions excluded a valid collapsed candidate before full verification could happen. A different first-submission receipt still showed the preceding timeline after a client tab round trip; its independent read session lacked the submitting instance's in-memory reload ticket. Original action/input/intent identity stays with the consumer, never a new submission.
+
+## Decision and boundaries
+
+- Display readiness uses an escaped, whitespace-flexible64-codepoint reviewed opening hint. This is a signal only, never publication evidence.
+- Existing original candidate discovery additionally permits exactly one own new ID whose collapsed body has at least64 normalized reviewed-prefix codepoints, on a fresh same-account observed page with finite observation time and only an absolute-time gap. This path requires an existing intent/unknown action and beforeIds. Use only its observed exact own permalink, once, through existing readPost with expansion. Revalidate fresh detail route/actor/observation order/ID, then the unchanged complete-body/native-time/asset/quote guards. Unexpected plain-original replies/quotes are rejected. No short, ambiguous, old, foreign or incomplete witness is chosen.
+- An original receipt's same-account profile, just observed as a post view with explicit no-unsaved-editor evidence, may reload once before waiting for its short opening. This replaces the stale client-only round trip in that bounded path. No draft content is retained: the existing atomic post read reports a dirty-editor/media boolean. Pending edits block original refresh. All other navigation retains existing guards and behavior; no timeout extension, retry loop, user tab focus or permission change.
+
+The ARIA/CSS candidate was rejected after live evidence failed it; see dom-post-readiness design. Do not conflate that synthetic discrepancy with this observed full-text/collapse condition.
+
+## Acceptance
+
+| ID | Required | Evidence | Status |
+| --- | --- | --- | --- |
+| FOLD-01 | true | Original natural locator492/card194/needsExpansion/prefix witness retained privately | passed |
+| FOLD-02 | true | Immutable baseline fails both collapsed verification and clean independent-reader refresh; corrected real owners pass | passed |
+| FOLD-03 | true | Wrong body/ID/actor/route/time/freshness/reply/quote, ambiguity and dirty-editor cases fail without submission | passed |
+| FOLD-04 | true | Full1940 build/types/contracts/maintenance/generated/format checks and implementation Review | passed |
+| FOLD-05 | true | Pushed immutable SDK actually used by original scheduled recovery; original unknown IDs/intents verify without resend | pending |
+| FOLD-06 | true | Original natural new publication uses refreshed reader and completes public receipt in the same normal delivery | pending |
+
+Review: the partial prefix chooses a read target only. Detail scope and complete verification are independently required. One targeted expansion/read is bounded; failures do not grant another submission. Clean-profile reload has explicit current-account/current-page/observed-post/dirty-editor checks. Interactions and paused duties are unchanged. Packaging, installation and natural evidence are separate gates; offline pass is not business completion.
