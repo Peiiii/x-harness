@@ -22,7 +22,11 @@ The ARIA/CSS candidate was rejected after live evidence failed it; see dom-post-
 | FOLD-02 | true | Immutable baseline fails both collapsed verification and clean independent-reader refresh; corrected real owners pass | passed |
 | FOLD-03 | true | Wrong body/ID/actor/route/time/freshness/reply/quote, ambiguity and dirty-editor cases fail without submission | passed |
 | FOLD-04 | true | Full1940 build/types/contracts/maintenance/generated/format checks and implementation Review | passed |
-| FOLD-05 | true | Pushed immutable SDK actually used by original scheduled recovery; original unknown IDs/intents verify without resend | pending |
-| FOLD-06 | true | Original natural new publication uses refreshed reader and completes public receipt in the same normal delivery | pending |
+| FOLD-05 | true | Original scheduled recoveries actually loaded the pushed immutable SDK; both original unknown IDs/intents verified from full details without resend or search fallback | passed |
+| FOLD-06 | true | Original natural new publication uses refreshed reader and completes public receipt in the same normal delivery | failed |
 
 Review: the partial prefix chooses a read target only. Detail scope and complete verification are independently required. One targeted expansion/read is bounded; failures do not grant another submission. Clean-profile reload has explicit current-account/current-page/observed-post/dirty-editor checks. Interactions and paused duties are unchanged. Packaging, installation and natural evidence are separate gates; offline pass is not business completion.
+
+## Natural acceptance result
+
+Both original scheduled recoveries loaded the immutable corrected SDK and verified complete own details while preserving their original IDs, intents and activations, without search fallback or resubmission. The next natural new publication did execute the bounded clean-profile reload and short hint, but its subsequent original profile inspection still contained only preceding posts; exact search also had no result. The initial public receipt remains unconfirmed. This fails FOLD-06: the refresh change does not guarantee immediate new-post visibility. It does not invalidate the separately observed collapsed-card repair, prove a platform rejection or permit a resend. Preserve the original action and next authorized scheduled verification; capture further provenance only through its normal operation. The remaining boundary is immediate post-activation visibility, not the already-fixed collapsed full-text predicate.
