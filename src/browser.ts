@@ -399,6 +399,13 @@ export const atomicObservationCode = `(query) => {
   const readers = { posts:readPosts, people:readPeople, person:readProfile, composer:readComposer, media:readMediaEditor, navigation:readNavigation, menu:readMenu, account:()=>({}) };
   if (!readers[query.view]) throw new Error('未封装的DOM视图');
   const raw = readers[query.view](query);
+  if(query.view==='account' && query.readinessSurface===true) {
+    try {
+      const inspected=readPosts({limit:1});
+      raw.readinessSurface={renderedArticles:inspected.renderedArticles,loading:inspected.loading,emptyEvidence:inspected.emptyEvidence,
+        ...(inspected.loadError?{loadError:inspected.loadError}:{}),...(inspected.postSurface?{postSurface:inspected.postSurface}:{})};
+    } catch(error) { raw.readinessSurface={captureError:String(error?.message??error).slice(0,160)}; }
+  }
   const surface = readXSurface({...query, posts:(raw.posts??[]).map(p=>({id:p.id,primary:p.primary}))});
   return {...raw,...surface,...readThreadLikeSurface(query),
     domReadTiming:{enteredAtMs,finishedAtMs:Date.now(),visibilityState},needsStateCheck:Boolean(raw.needsStateCheck)||!surface.accountHandle,

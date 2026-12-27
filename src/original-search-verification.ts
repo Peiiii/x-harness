@@ -17,7 +17,7 @@ export class OriginalSearchVerification {
   ) {}
 
   async verify(action: any, context?: any): Promise<any> {
-    let original, failure: string | undefined;
+    let original, failure: string | undefined, failureObservation: any;
     const allowed =
       action.kind === "original" &&
       context?.phase !== "baseline" &&
@@ -44,6 +44,7 @@ export class OriginalSearchVerification {
       )
         throw error;
       failure = error.message;
+      failureObservation = error.readinessObservation;
     }
     const paragraph =
       action.text
@@ -73,6 +74,9 @@ export class OriginalSearchVerification {
         publicRecovery: {
           method: "exact-search-after-receipt-failure",
           originalError: failure,
+          ...(failureObservation
+            ? { originalReadiness: failureObservation }
+            : {}),
           searchError: String(error.message),
         },
       };
@@ -147,6 +151,9 @@ export class OriginalSearchVerification {
       publicRecovery: {
         method: "exact-search-after-receipt-failure",
         originalError: failure,
+        ...(failureObservation
+          ? { originalReadiness: failureObservation }
+          : {}),
         ...(nativeTimeRead ? { searchPage, nativeTimeRead } : {}),
         ...(nativeTimeReadError ? { nativeTimeReadError } : {}),
         ...(matches.length === 1 ? {} : { searchMissing }),

@@ -667,9 +667,18 @@ export class DOMNavigation {
   }
   private async handleWaitTargetContent(detail: any, url: string) {
     const deadline = Date.now() + 15000;
+    let readinessObservation: any;
+    const fail = (error: any): never => {
+      if (!readinessObservation) throw error;
+      throw Object.assign(new Error(error.message, { cause: error }), {
+        name: error.name ?? "Error",
+        ...(error.code !== undefined ? { code: error.code } : {}),
+        readinessObservation,
+      });
+    };
     for (let attempt = 0; attempt < 4; attempt++) {
       const remaining = deadline - Date.now();
-      if (remaining <= 0) throw Error("target-content-readiness-timeout");
+      if (remaining <= 0) fail(Error("target-content-readiness-timeout"));
       try {
         await this.stage(`target-content-wait-${attempt + 1}`, () =>
           this.#readDeadline.run("target-content-wait", () =>
@@ -681,15 +690,19 @@ export class DOMNavigation {
         );
         return;
       } catch (error: any) {
-        if (
-          !/timed out|timeout|deadline exceeded/i.test(error.message) ||
-          attempt === 3 ||
-          Date.now() >= deadline
-        )
+        if (!/timed out|timeout|deadline exceeded/i.test(error.message))
           throw error;
+        if (attempt === 3 || Date.now() >= deadline) fail(error);
         const check = await this.stage("content-recovery-inspection", () =>
-          this.#observe({ view: "account", limit: 1 }),
+          this.#observe({ view: "account", limit: 1, readinessSurface: true }),
         );
+        if (check.readinessSurface)
+          readinessObservation = {
+            capturedAt: new Date().toISOString(),
+            page: check.page,
+            accountHandle: check.accountHandle,
+            readinessSurface: check.readinessSurface,
+          };
         if (check.page !== url || check.alerts?.length)
           throw Error("target-readiness-route-or-alert", { cause: error });
       }

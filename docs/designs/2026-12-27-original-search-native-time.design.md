@@ -1,6 +1,6 @@
 # Original search receipt: recover missing native publication time
 
-flow: bugfix; risk: L3; phase: validation; retrospective_state: pending. Contract: SEARCH-NATIVE-TIME-1227.
+flow: bugfix; risk: L3; phase: completed; retrospective_state: recorded. Contract: SEARCH-NATIVE-TIME-1227.
 
 ## Reproduction and boundary
 
@@ -25,7 +25,7 @@ Design review: one bounded read of an already-observed exact target; the authori
 | TIME-01 | true | Same collector/verifier fixture fails before and verifies after one exact detail read | passed |
 | TIME-02 | true | Baseline/prepared/foreign/stale/ambiguous/other gaps cause no read; bad details never verify; quote fields survive projection | passed |
 | TIME-03 | true | Build, types/contracts, full relevant suite, maintainability and implementation Review | passed |
-| TIME-04 | true | Source pushed, immutable SDK adopted through original consumer mechanism, original scheduled input and receipt keep original IDs | partial: natural adoption passed; missing-time live success not observed |
+| TIME-04 | true | Source pushed, immutable SDK adopted through original consumer mechanism, original scheduled input and receipt keep original IDs | passed: original scheduled post entered exact-detail recovery and verified |
 
 Only private/local replay is authorized as an additional test. Live acceptance follows the original natural schedule without new messages, posts or X probes. Installing a candidate is not equivalent to closing natural adoption; absent a recurrence, retain that boundary explicitly.
 
@@ -37,4 +37,6 @@ Implementation Review: a diagnostic only selects an exact observed read target. 
 
 The consumer's existing adoption mechanism accepted the immutable SDK after checking its complete manifest and import closure; all43 installed cases passed under its actual Node runtime. Captured operating-boundary replay changes zero detail calls to exactly one original observed target. The offline callback deliberately returns an error, so that replay remains unverified and fabricates no native detail. Four isolated release setup/update/closure tests also passed.
 
-The original scheduled verifySubmission recorded the final source identity and artifact digest in its usage journal, kept the original action/intent/activation, and remained unknown on a separate unconfirmed search page with no candidate. Natural adoption is proven; successful live execution of the missing-time branch is not observed. TIME-04 stays partial and overall operating readiness is not declared restored. No extra platform reads, resubmission or public actions are added for acceptance. Installing the artifact or a completed programme never replaces a verified public receipt. npm publication is not claimed: registry identity currently returns401; consolidate the verified reader bundle when publisher access is available.
+Initial scheduled verification recorded the source identity but stayed unknown on a separate empty search. A later original scheduled publication entered this exact missing-time branch: publicRecovery retains the observed search, exact native detail URL/ID, same actor, observedAt and scopeConfirmed=true; its original public receipt verified the same action. The consumer separately reconciled every currently due original publication to unique public receipts without resubmission. TIME-04 is passed; private operating receipts and identities remain with the consumer. This closes the missing-time handoff contract, not the independently recurring profile-content timeout or search visibility delay. Installing an artifact or a completed programme never replaces a verified public receipt. npm publication is not claimed: registry identity currently returns401; consolidate the verified reader bundle when publisher access is available.
+
+Retrospective: keep diagnostic navigation witnesses separate from publication evidence and reuse the existing exact-detail reader across recovery paths. Preserve quote fields through projection so the original rejection rule remains effective. Readiness observations and normal empty-search messages need their own faithful evidence; neither a search miss nor a technical check permits resubmitting an unknown.

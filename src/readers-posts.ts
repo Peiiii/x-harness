@@ -424,10 +424,33 @@ export function readPosts({
       ...(main ? { mainText: text.join("\n").slice(0, 640) } : {}),
     };
   };
+  const surface = !all.length && !emptyEvidence.length ? postSurface() : null;
+  if (
+    surface?.visibleMainCount === 1 &&
+    surface.visibleRoleArticles === 0 &&
+    surface.readyState === "complete" &&
+    typeof location !== "undefined" &&
+    typeof URL === "function"
+  ) {
+    try {
+      const route = new URL(location.href);
+      const query = route.searchParams.get("q");
+      const label = `没有找到“${query}”的结果`;
+      if (
+        route.origin === "https://x.com" &&
+        route.pathname === "/search" &&
+        query &&
+        label.length <= 400 &&
+        surface.mainText?.split("\n").filter((line) => line.trim() === label)
+          .length === 1
+      )
+        emptyEvidence.push(label);
+    } catch {
+      /* An invalid route cannot establish an empty result. */
+    }
+  }
   return {
-    ...(!all.length && !emptyEvidence.length
-      ? { postSurface: postSurface() }
-      : {}),
+    ...(surface && !emptyEvidence.length ? { postSurface: surface } : {}),
     ...(retry.length === 1
       ? {
           loadError: {

@@ -35,10 +35,15 @@ async function open(t, fault) {
               "interrupted-article",
             ].includes(fault)
           )
-            throw Error(
-              fault === "interrupted-article"
-                ? "connection interrupted"
-                : "Playwright selector deadline exceeded",
+            throw Object.assign(
+              Error(
+                fault === "interrupted-article"
+                  ? "connection interrupted"
+                  : "Playwright selector deadline exceeded",
+              ),
+              fault === "article-timeout"
+                ? { name: "TimeoutError", code: "E_TIMEOUT" }
+                : {},
             );
         },
       };
@@ -46,9 +51,13 @@ async function open(t, fault) {
   };
   const navigation = new DOMNavigation({
     session: {},
-    observe: async () => {
-      calls.push(["observe"]);
+    observe: async (query) => {
+      calls.push(["observe", query]);
       return {
+        readinessSurface: {
+          renderedArticles: 0,
+          postSurface: { mainText: "Observed native timeline state" },
+        },
         page: fault === "changed-route" ? "https://x.com/home" : page,
         alerts: ["alert", "goto-alert"].includes(fault) ? ["challenge"] : [],
         needsStateCheck: true,
@@ -88,6 +97,23 @@ async function open(t, fault) {
     return { calls, waits, error };
   }
 }
+test("a terminal content timeout retains the existing inspection without adding reads", async (t) => {
+  const result = await open(t, "article-timeout");
+  const reads = result.calls.filter((call) => call[0] === "observe");
+  assert.equal(reads.length, 2);
+  assert.equal(result.error.name, "TimeoutError");
+  assert.equal(result.error.code, "E_TIMEOUT");
+  assert.ok(
+    reads.every(
+      (call) => call[1].view === "account" && call[1].readinessSurface === true,
+    ),
+  );
+  assert.equal(result.error.readinessObservation.page, url);
+  assert.equal(
+    result.error.readinessObservation.readinessSurface.postSurface.mainText,
+    "Observed native timeline state",
+  );
+});
 test("cold detail uses CUA timeoutMs, URL commit and the exact public permalink article", async (t) => {
   const r = await open(t);
   assert.equal(r.error, undefined);
