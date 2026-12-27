@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDOMXBrowser } from "../dist/diagnostics.js";
+import { createDOMXBrowser } from "./dom-article-test-adapter.mjs";
 for (const mode of ["unique-nav", "missing-nav", "ambiguous-nav", "forced"]) {
   test(`own profile return disambiguates only the exact visible navigation link: ${mode}`, async () => {
     const target = "https://x.com/owner";

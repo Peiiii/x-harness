@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DOMEditing } from "../dist/browser-dom-editing.js";
-import { DOMNavigation } from "../dist/browser-dom-navigation.js";
+import { DOMNavigation } from "./dom-article-test-adapter.mjs";
 
 function fixture(primary, observedLabel = "Reply", currentLabel = "Reply") {
   const button = { and: () => button };

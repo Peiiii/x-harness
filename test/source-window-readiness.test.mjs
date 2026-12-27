@@ -119,7 +119,10 @@ test("DOM source waits target the requested slot and preserve the initial wait",
     observe: async () => ({}),
     tab: {
       playwright: {
-        getByRole: () => ({
+        locator: () => ({
+          filter() {
+            return this;
+          },
           first: () => make("first"),
           nth: (index) => make(`nth:${index}`),
         }),
@@ -140,7 +143,7 @@ test("DOM pagination waits for a new card, not an already visible old prefix", a
   const calls = [];
   const articles = {
     filter: (q) => {
-      calls.push(q);
+      if (!q.visible) calls.push(q);
       return articles;
     },
     first: () => ({ waitFor: async (q) => calls.push(q) }),
@@ -155,6 +158,7 @@ test("DOM pagination waits for a new card, not an already visible old prefix", a
           return articles;
         },
         locator: (selector) => {
+          if (selector === "article") return articles;
           calls.push(selector);
           return { selector };
         },

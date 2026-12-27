@@ -4,7 +4,7 @@ import {
   createBusinessHarness,
   createXPlatform,
   createDOMXBrowser,
-} from "../dist/diagnostics.js";
+} from "./dom-article-test-adapter.mjs";
 import { fixture, NOW } from "./fixtures.mjs";
 
 for (const mode of ["delayed", "absent", "ready", "alert"]) {

@@ -272,6 +272,9 @@ export class DOMNavigation {
       .waitFor({ state: "visible", timeoutMs: 2000 });
     return;
   }
+  private visibleDOMArticles() {
+    return this.#tab.playwright.locator("article").filter({ visible: true });
+  }
   private async handleWaitForThreadReplies(command: any) {
     if (
       !Array.isArray(command.excludeIds) ||
@@ -281,7 +284,7 @@ export class DOMNavigation {
       command.timeoutMs > 5000
     )
       throw Error("thread-pagination-wait-invalid");
-    let articles = this.#tab.playwright.getByRole("article");
+    let articles = this.visibleDOMArticles();
     if (command.excludeIds.length)
       articles = articles.filter({
         hasNot: this.#tab.playwright.locator(
@@ -301,8 +304,7 @@ export class DOMNavigation {
         !/^\d+$/.test(command.targetId)
       )
         throw Error("incoming-ancestor-wait-target-invalid");
-      await this.#tab.playwright
-        .getByRole("article")
+      await this.visibleDOMArticles()
         .filter({
           has: this.#tab.playwright.locator(
             `a[href^=${JSON.stringify("/" + command.ancestorHandle + "/status/")}]`,
@@ -321,7 +323,7 @@ export class DOMNavigation {
         command.excludeIds.some((id: any) => !/^\d+$/.test(id))
       )
         throw Error("source-pagination-wait-ids-invalid");
-      let articles = this.#tab.playwright.getByRole("article");
+      let articles = this.visibleDOMArticles();
       if (command.excludeIds.length)
         articles = articles.filter({
           hasNot: this.#tab.playwright.locator(
@@ -336,7 +338,7 @@ export class DOMNavigation {
     const offset = command.offset ?? 0;
     if (!Number.isInteger(offset) || offset < 0)
       throw Error("帖子等待窗口须为非负整数offset");
-    const articles = this.#tab.playwright.getByRole("article");
+    const articles = this.visibleDOMArticles();
     await (offset ? articles.nth(offset) : articles.first()).waitFor({
       state: "visible",
       timeoutMs: 5000,
@@ -583,7 +585,7 @@ export class DOMNavigation {
   private async waitObservedPost(url: string) {
     // URL commit alone is not content readiness, including same-page reads.
     const path = xURL(url).pathname + xURL(url).search;
-    const articles = this.#tab.playwright.getByRole("article");
+    const articles = this.visibleDOMArticles();
     const detail = /^\/\w{1,15}\/status\/\d+$/.test(path)
       ? articles.filter({
           has: this.#tab.playwright.locator(
@@ -809,7 +811,7 @@ export class DOMNavigation {
     }
     const ticket = this.#session.originalReceiptReload;
     this.#session.originalReceiptReload = undefined;
-    const articles = this.#tab.playwright.getByRole("article");
+    const articles = this.visibleDOMArticles();
     // A pinned card can render before the timeline. Wait for the reviewed
     // candidate when supplied; only the later full observation can verify it.
     const candidate = command.expectedText

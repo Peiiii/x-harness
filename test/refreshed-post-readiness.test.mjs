@@ -30,7 +30,10 @@ for (const fault of [
           reloads++;
         },
         playwright: {
-          getByRole: () => ({
+          locator: () => ({
+            filter() {
+              return this;
+            },
             first: () => ({
               waitFor: async () => {
                 waits++;

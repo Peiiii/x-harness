@@ -403,6 +403,7 @@ export const atomicObservationCode = `(query) => {
     try {
       const inspected=readPosts({limit:1});
       raw.readinessSurface={renderedArticles:inspected.renderedArticles,loading:inspected.loading,emptyEvidence:inspected.emptyEvidence,
+        articleVisibility:[...document.querySelectorAll('article')].filter(node=>node.getClientRects().length).slice(0,8).map(node=>({role:node.getAttribute('role'),ariaHidden:Boolean(node.closest('[aria-hidden="true"]')),visibility:getComputedStyle(node).visibility})),
         ...(inspected.loadError?{loadError:inspected.loadError}:{}),...(inspected.postSurface?{postSurface:inspected.postSurface}:{})};
     } catch(error) { raw.readinessSurface={captureError:String(error?.message??error).slice(0,160)}; }
   }
