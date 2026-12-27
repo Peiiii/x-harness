@@ -1,8 +1,8 @@
 # 维护与发布节奏
 
-## DOM article readiness surface (2026-12-27)
+## DOM article readiness candidate rejected (2026-12-27)
 
-Unify DOM article waits on one visible CSS locator instead of accessible-role queries, across original target/profile/refresh and related bounded source/thread windows. The reader and installed role locator disagree for an aria-hidden but layout-visible native card; the actual consumer locator reproduces it offline and the same SDK navigation fails before/succeeds after. The live original timeout observed seven DOM articles, but its exact ARIA/style trigger was not captured; do not invent that missing field. Exact URL, target, ancestor, text, offset, exclusions and all publication verification remain unchanged. Existing bounded timeout inspections now retain eight article role/style witnesses without another browser call. Full1902 checks and Review pass; see dom-post-readiness design for immutable/natural acceptance. Consolidate with the native reader maintenance bundle, not an unverified independent npm release.
+The accessible-role/CSS discrepancy reproduces on a synthetic aria-hidden article, but the installed candidate failed its original natural acceptance. Actual timeout metadata showed eight articles, ariaHidden=false and CSS visibility=visible; do not claim that ARIA caused this live failure. Revert the CSS wait changes and test-only adapters. Keep bounded role/style evidence and capture the actual locator's text/target condition in the existing inspection; a refreshed original may wait for the whole reviewed text, so counting any articles is insufficient. See dom-post-readiness design for the failed acceptance and retrospective. The original unknown action is preserved without resubmission.
 
 ## Native empty search and original timeout witness (2026-12-27)
 

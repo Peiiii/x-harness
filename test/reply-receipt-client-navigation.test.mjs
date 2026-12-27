@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPlatformWriting } from "../dist/platform-writing.js";
-import { DOMNavigation } from "./dom-article-test-adapter.mjs";
+import { DOMNavigation } from "../dist/browser-dom-navigation.js";
 const action = {
   kind: "reply",
   accountHandle: "Owner",

@@ -161,7 +161,7 @@ test("truncated quote binds only a substantial visible prefix plus author/time a
 });
 
 test("DOM quote selection compares exact observed text, ignoring empty link controls without relying on substring filters", async () => {
-  const { DOMNavigation } = await import("./dom-article-test-adapter.mjs");
+  const { DOMNavigation } = await import("../dist/browser-dom-navigation.js");
   for (const duplicate of [false, true]) {
     let clicked = 0;
     const texts = duplicate ? ["", card.text, card.text] : ["", card.text];
@@ -214,7 +214,7 @@ test("DOM quote selection compares exact observed text, ignoring empty link cont
 });
 
 test("media quote uses its observed DOM body even when the receipt omits body", async () => {
-  const { DOMNavigation } = await import("./dom-article-test-adapter.mjs");
+  const { DOMNavigation } = await import("../dist/browser-dom-navigation.js");
   let url = "https://x.com/owner/status/10",
     bodyClicks = 0,
     cardClicks = 0;
@@ -288,7 +288,7 @@ test("media quote uses its observed DOM body even when the receipt omits body", 
 
 for (const returnMode of ["exact", "profile"])
   test("original quote client navigation activates the bound card and returns by exact history without goto", async () => {
-    const { DOMNavigation } = await import("./dom-article-test-adapter.mjs");
+    const { DOMNavigation } = await import("../dist/browser-dom-navigation.js");
     const own = "https://x.com/owner/status/10",
       source = "https://x.com/source/status/20";
     let url = own;
@@ -392,7 +392,7 @@ for (const returnMode of ["exact", "profile"])
   });
 
 test("a quote history return without its unique receipt link remains unknown without document navigation", async () => {
-  const { DOMNavigation } = await import("./dom-article-test-adapter.mjs");
+  const { DOMNavigation } = await import("../dist/browser-dom-navigation.js");
   let url = "https://x.com/source/status/20",
     gotos = 0;
   const nav = new DOMNavigation({

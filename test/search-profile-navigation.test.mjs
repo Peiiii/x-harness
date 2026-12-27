@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDOMXBrowser } from "./dom-article-test-adapter.mjs";
+import { createDOMXBrowser } from "../dist/diagnostics.js";
 
 for (const mode of ["inert", "warning", "changed-route"]) {
   test(`cold search profile navigation preserves one safe fallback: ${mode}`, async () => {
@@ -316,15 +316,7 @@ test("original refresh waits for the reviewed candidate rather than an early pin
   const browser = createDOMXBrowser({
     url: async () => "https://x.com/owner",
     reload: async () => {},
-    playwright: {
-      getByRole: () => article,
-      locator: () => ({
-        filter() {
-          return this;
-        },
-        count: async () => 0,
-      }),
-    },
+    playwright: { getByRole: () => article },
   });
   await browser.act({
     operation: "refreshPosts",

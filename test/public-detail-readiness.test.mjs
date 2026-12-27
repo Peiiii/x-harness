@@ -16,12 +16,16 @@ async function open(t, fault) {
   };
   const articles = {
     filter(options) {
-      if (options.has) calls.push(["target", options.has]);
-      else assert.deepEqual(options, { visible: true });
+      calls.push(["target", options.has]);
       return this;
     },
     first() {
       return {
+        query: {
+          css: "article",
+          hasText: { text: "Synthetic expected" },
+          index: 0,
+        },
         waitFor: async (options) => {
           assert.deepEqual(Object.keys(options).sort(), ["state", "timeoutMs"]);
           calls.push(["article", options]);
@@ -74,23 +78,8 @@ async function open(t, fault) {
           throw Error(`Timed out waiting for URL ${destination}`);
       },
       playwright: {
-        locator: (selector) => (selector === "article" ? articles : permalink),
-        getByRole: () =>
-          fault === "role-hidden"
-            ? {
-                filter() {
-                  return this;
-                },
-                first() {
-                  return {
-                    waitFor: async (options) => {
-                      time += options.timeoutMs;
-                      throw Error("Accessible article timeout");
-                    },
-                  };
-                },
-              }
-            : articles,
+        locator: () => permalink,
+        getByRole: () => articles,
         waitForURL: async (destination, options) => {
           calls.push(["url", options]);
           assert.equal(destination, url);
@@ -113,16 +102,16 @@ async function open(t, fault) {
     return { calls, waits, error };
   }
 }
-test("painted DOM articles excluded from accessible roles still satisfy exact DOM receipt readiness", async (t) => {
-  const result = await open(t, "role-hidden");
-  assert.equal(result.error, undefined);
-  assert.equal(result.waits, 1);
-  assert.equal(result.calls.filter((c) => c[0] === "observe").length, 0);
-});
 test("a terminal content timeout retains the existing inspection without adding reads", async (t) => {
   const result = await open(t, "article-timeout");
   const reads = result.calls.filter((call) => call[0] === "observe");
   assert.equal(reads.length, 2);
+  assert.ok(
+    reads.every(
+      (call) =>
+        call[1].readinessLocator?.hasText?.text === "Synthetic expected",
+    ),
+  );
   assert.equal(result.error.name, "TimeoutError");
   assert.equal(result.error.code, "E_TIMEOUT");
   assert.ok(

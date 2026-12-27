@@ -401,8 +401,12 @@ export const atomicObservationCode = `(query) => {
   const raw = readers[query.view](query);
   if(query.view==='account' && query.readinessSurface===true) {
     try {
-      const inspected=readPosts({limit:1});
+      const inspected=readPosts({limit:query.readinessLocator?5:1});
+      const locator=query.readinessLocator;
+      const expected=typeof locator?.hasText?.text==='string'?locator.hasText.text:undefined;
+      const normalized=value=>String(value??'').replace(/\\s+/g,' ').trim().toLowerCase();
       raw.readinessSurface={renderedArticles:inspected.renderedArticles,loading:inspected.loading,emptyEvidence:inspected.emptyEvidence,
+        ...(locator?{locator:{css:locator.css?.slice(0,160),role:locator.role,index:locator.index,visible:locator.visible,hasTextLength:expected?.length,hasTextPrefix:expected?.slice(0,120),hasTextRegex:locator.hasText?.regex?.slice(0,120),hasSelector:locator.has?.css?.slice(0,400),hasNotSelector:locator.hasNot?.css?.slice(0,400)},candidates:inspected.posts.map(post=>({id:post.id,author:post.author,primary:post.primary,textLength:post.text?.length,textPrefix:post.text?.slice(0,120),needsExpansion:post.needsExpansion,missing:post.missing,rawTextMatch:expected!==undefined?post.text?.toLowerCase().includes(expected.toLowerCase()):undefined,normalizedTextMatch:expected!==undefined?normalized(post.text).includes(normalized(expected)):undefined,expectedPrefixPresent:expected!==undefined?normalized(post.text).includes(normalized(expected).slice(0,80)):undefined}))}:{}),
         articleVisibility:[...document.querySelectorAll('article')].filter(node=>node.getClientRects().length).slice(0,8).map(node=>({role:node.getAttribute('role'),ariaHidden:Boolean(node.closest('[aria-hidden="true"]')),visibility:getComputedStyle(node).visibility})),
         ...(inspected.loadError?{loadError:inspected.loadError}:{}),...(inspected.postSurface?{postSurface:inspected.postSurface}:{})};
     } catch(error) { raw.readinessSurface={captureError:String(error?.message??error).slice(0,160)}; }

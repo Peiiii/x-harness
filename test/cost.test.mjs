@@ -4,7 +4,7 @@ import {
   createBusinessHarness,
   createGrowthHarness,
   createDOMXBrowser,
-} from "./dom-article-test-adapter.mjs";
+} from "../dist/diagnostics.js";
 import { fixture } from "./fixtures.mjs";
 const bytes = (v) => Buffer.byteLength(JSON.stringify(v));
 

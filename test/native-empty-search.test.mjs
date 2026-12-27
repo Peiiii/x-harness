@@ -27,6 +27,22 @@ test("an existing account readiness inspection captures bounded metadata without
   assert.equal(diagnostic.posts, undefined);
   assert.ok(!JSON.stringify(diagnostic).includes(f.body.innerText));
 });
+test("a timed-out text predicate retains raw versus normalized matches and expansion evidence", () => {
+  const f = nativePostFixture();
+  const expected = f.body.innerText;
+  f.body.text = expected.replaceAll("\n\n", "\n");
+  f.article.text = "Show more";
+  const diagnostic = runInNewContext(
+    `(${atomicObservationCode})(${JSON.stringify({ view: "account", readinessSurface: true, readinessLocator: { css: "article", hasText: { text: expected }, index: 0 } })})`,
+    f.context,
+  );
+  const row = diagnostic.readinessSurface.candidates[0];
+  assert.equal(row.rawTextMatch, false);
+  assert.equal(row.normalizedTextMatch, true);
+  assert.equal(row.needsExpansion, true);
+  assert.equal(row.id, f.id);
+  assert.ok(row.textPrefix.length <= 120);
+});
 function read({
   text = message,
   url = page,
