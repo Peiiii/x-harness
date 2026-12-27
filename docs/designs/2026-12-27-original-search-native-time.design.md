@@ -25,7 +25,7 @@ Design review: one bounded read of an already-observed exact target; the authori
 | TIME-01 | true | Same collector/verifier fixture fails before and verifies after one exact detail read | passed |
 | TIME-02 | true | Baseline/prepared/foreign/stale/ambiguous/other gaps cause no read; bad details never verify; quote fields survive projection | passed |
 | TIME-03 | true | Build, types/contracts, full relevant suite, maintainability and implementation Review | passed |
-| TIME-04 | true | Source pushed, immutable SDK adopted through original consumer mechanism, original scheduled input and receipt keep original IDs | pending |
+| TIME-04 | true | Source pushed, immutable SDK adopted through original consumer mechanism, original scheduled input and receipt keep original IDs | partial: natural adoption passed; missing-time live success not observed |
 
 Only private/local replay is authorized as an additional test. Live acceptance follows the original natural schedule without new messages, posts or X probes. Installing a candidate is not equivalent to closing natural adoption; absent a recurrence, retain that boundary explicitly.
 
@@ -37,4 +37,4 @@ Implementation Review: a diagnostic only selects an exact observed read target. 
 
 The consumer's existing adoption mechanism accepted the immutable SDK after checking its complete manifest and import closure; all43 installed cases passed under its actual Node runtime. Captured operating-boundary replay changes zero detail calls to exactly one original observed target. The offline callback deliberately returns an error, so that replay remains unverified and fabricates no native detail. Four isolated release setup/update/closure tests also passed.
 
-TIME-04 still requires an original natural input and receipt; installing the artifact is not that evidence. No extra platform reads or public actions are added for acceptance. The existing browser content/date readiness can independently fail; an unconfirmed search page with no observed candidate remains unverified and cannot enter this fallback. npm publication is not claimed: registry identity currently returns401; consolidate the verified reader bundle when publisher access is available.
+The original scheduled verifySubmission recorded the final source identity and artifact digest in its usage journal, kept the original action/intent/activation, and remained unknown on a separate unconfirmed search page with no candidate. Natural adoption is proven; successful live execution of the missing-time branch is not observed. TIME-04 stays partial and overall operating readiness is not declared restored. No extra platform reads, resubmission or public actions are added for acceptance. Installing the artifact or a completed programme never replaces a verified public receipt. npm publication is not claimed: registry identity currently returns401; consolidate the verified reader bundle when publisher access is available.
