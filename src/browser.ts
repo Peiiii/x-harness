@@ -4,6 +4,7 @@ import { readThreadLikeSurface } from "./readers-thread-likes.js";
 import { readPosts } from "./readers-posts.js";
 import { readComposer, readMediaEditor } from "./readers-composer.js";
 import { readNavigation, readMenu } from "./readers-navigation.js";
+import { readSubmissionUISurface } from "./submission-ui-capture.js";
 export { createDOMXBrowser, readXNetworkDiagnostics } from "./browser-dom.js";
 export { createNativeXBrowser } from "./browser-native.js";
 // Read-only supplement: account identity, composer context and exact tweet bodies.
@@ -396,9 +397,11 @@ export const atomicObservationCode = `(query) => {
   const readNavigation = ${readNavigation.toString()};
   const readMenu = ${readMenu.toString()};
   const readXSurface = ${readXSurface.toString()};
+  const readSubmissionUISurface = ${readSubmissionUISurface.toString()};
   const readers = { posts:readPosts, people:readPeople, person:readProfile, composer:readComposer, media:readMediaEditor, navigation:readNavigation, menu:readMenu, account:()=>({}) };
   if (!readers[query.view]) throw new Error('未封装的DOM视图');
   const raw = readers[query.view](query);
+  if(query.view==='account' && query.submissionSurface===true) raw.submissionSurface=readSubmissionUISurface();
   if(query.view==='posts') raw.hasUnsavedEditor=[...document.querySelectorAll('textarea,[contenteditable="true"],input[type="file"]')].some(node=>node.files?.length || (typeof node.value==='string'?node.value:node.innerText??node.textContent??'').trim()) || [...document.querySelectorAll('[data-testid="attachments"]')].some(node=>!node.closest('article'));
   if(query.view==='account' && query.readinessSurface===true) {
     try {

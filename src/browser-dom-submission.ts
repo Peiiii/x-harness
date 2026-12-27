@@ -1,4 +1,5 @@
 import { SubmissionNetworkCapture } from "./submission-network-capture.js";
+import { captureSubmissionUI } from "./submission-ui-capture.js";
 import { xURL, sameHandle, sameText } from "./platform-rules.js";
 
 import { valueOf } from "./browser-common.js";
@@ -11,6 +12,7 @@ export class DOMSubmission {
   #unique!: DOMDependencies["unique"];
   #locator!: DOMDependencies["locator"];
   #captureNetwork = false;
+  #readDOM!: DOMDependencies["readDOM"];
   constructor(
     dependencies: Pick<
       DOMDependencies,
@@ -21,11 +23,13 @@ export class DOMSubmission {
       | "unique"
       | "locator"
       | "captureSubmissionNetwork"
+      | "readDOM"
     >,
   ) {
     this.finishDOMAction = this.finishDOMAction.bind(this);
     const { submitAX, session, tab, observe, unique, locator } = dependencies;
     this.#captureNetwork = dependencies.captureSubmissionNetwork === true;
+    this.#readDOM = dependencies.readDOM;
     this.#submitAX = submitAX;
     this.#session = session;
     this.#tab = tab;
@@ -139,7 +143,13 @@ export class DOMSubmission {
       // Editor clearing and the caller's fresh public receipt own completion.
       // X background traffic is unrelated to acceptance; networkidle adds no proof.
       const transport = network ? await network.stop() : notCollected;
-      return { submissionDiagnostic: { transport } };
+      const ui =
+        command.operation === "submitPost" && submittedEditor
+          ? await stage("submission-ui-witness", () =>
+              captureSubmissionUI(this.#tab, this.#readDOM, result),
+            )
+          : undefined;
+      return { submissionDiagnostic: { transport, ...(ui ? { ui } : {}) } };
     } catch (error: any) {
       const transport = network
         ? await network.stop()

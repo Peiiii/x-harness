@@ -79,6 +79,7 @@ export class DOMXBrowser {
       observe: this.handleObserve.bind(this),
     });
     this.#finishDOMAction = createDOMSubmission({
+      readDOM: this.#readDOM,
       captureSubmissionNetwork,
       submitAX: this.#submitAX,
       session: this.#session,
