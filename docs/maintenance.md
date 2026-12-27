@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Observed root thread pagination (2026-12-28)
+
+A DOM thread can have a confirmed, rendered root timestamp without a complete parsed body. Pagination may reuse that exact observed root route only when root-present, thread membership and rendered membership agree; the original unique timestamp, live route/account/column/alert checks still gate scrolling. Complete parsed anchors stay preferred; AX and non-thread paging are unchanged. An assembled reader/DOM regression fails against the prior immutable build; 117 directed and 1991 full checks pass. Local artifact adoption and the original natural comment result remain separate acceptance gates; no public reply is inferred from an empty or partial window. Include this necessary reader repair in the next related public release; npm is unchanged.
+
 ## Cooperative original write admission (2026-12-27)
 
 Optional `originalSignal` and `originalDeadline` stop new original write admission before and after baseline reads and at the existing activation guard. The positive Unix-ms deadline is checked directly against the clock, independently of timer delivery. It leaves submitted receipt recovery readable. Mid-preparation cancellation follows the existing positive unsubmitted-proof path; prior unknowns are never reset or replayed. Shared, independent and parallel publication use the same guard. The immutable prior SDK fails six stop-boundary cases; nineteen stop/deadline cases now pass, including post-activation verification, within 34 final directed checks; the earlier full1968 checks and public type/CLI contracts also passed. Host-connection types move to their own type-only module with unchanged barrel exports. Runtime/consumer deadline adoption and original natural business evidence are separate gates; keep the original hard execution limit.

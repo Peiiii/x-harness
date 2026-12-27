@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { scrollThreadPosts } from "../dist/browser-dom-thread-scroll.js";
 import { createDOMXBrowser } from "../dist/browser-dom.js";
+import { PlatformThreadLikes } from "../dist/platform-thread-likes.js";
 const page = "https://x.com/peer/status/100";
 const args = {
   page,
@@ -223,3 +224,107 @@ test("an observed reply below a long root is brought into view before advancing,
   assert.equal(r.viewportProgress.from, 0);
   assert.equal(r.viewportProgress.to, 1400);
 });
+
+test("an observed unparsed root can advance through the actual DOM adapter and collect the next comment window", async () => {
+  const f = scene("long-article");
+  const link = {
+    filter() {
+      return this;
+    },
+    count: async () => 1,
+  };
+  const browser = createDOMXBrowser({
+    playwright: {
+      locator: () => link,
+      evaluate: async (fn, query) =>
+        fn.name === "scrollThreadPosts"
+          ? f.run(fn, query)
+          : {
+              page,
+              accountHandle: "owner",
+              alerts: [],
+              needsStateCheck: false,
+              threadConfirmed: true,
+              threadRootPresent: true,
+              threadIds: f.scroller.scrollTop ? ["100", "102"] : ["100"],
+              renderedIds: ["100"],
+              threadBoundary: f.scroller.scrollTop > 0,
+              posts: f.scroller.scrollTop
+                ? [
+                    {
+                      id: "102",
+                      primary: "/peer/status/102",
+                      author: "peer",
+                      body: "Synthetic comment",
+                    },
+                  ]
+                : [],
+            },
+    },
+  });
+  const reader = new PlatformThreadLikes({
+    browser,
+    open: (_target, query) => browser.observe(query),
+    observed: (query) => browser.observe(query),
+    ready: (query) => browser.observe(query),
+  });
+  const result = await reader.readPostComments({
+    target: { postId: "100", url: page, evidenceRef: "fixture-root" },
+    maxPages: 3,
+    timeBudgetMs: 12000,
+  });
+  assert.equal(f.scroller.scrollTop, 1400);
+  assert.deepEqual(
+    result.sources.map((x) => x.id),
+    ["102"],
+  );
+  assert.equal(result.paginationBoundary.pages, 2);
+  assert.equal(result.paginationBoundary.kind, "rendered-tail");
+  assert.equal(result.paginationBoundary.scopeComplete, false);
+  assert.equal(result.complete, true);
+});
+
+for (const patch of [
+  { threadRootPresent: false },
+  { threadConfirmed: false },
+  { threadIds: [] },
+  { renderedIds: [] },
+  { page: "https://x.com/peer/status/999" },
+  { alerts: ["challenge"] },
+  { needsStateCheck: true },
+])
+  test(`an unparsed root is not a pagination permission: ${JSON.stringify(patch)}`, async () => {
+    let scrolls = 0;
+    const link = {
+      filter() {
+        return this;
+      },
+      count: async () => 1,
+    };
+    const browser = createDOMXBrowser({
+      playwright: {
+        locator: () => link,
+        evaluate: async (fn) => {
+          if (fn.name === "scrollThreadPosts") {
+            scrolls++;
+            return { advanced: true };
+          }
+          return {
+            page,
+            accountHandle: "owner",
+            alerts: [],
+            needsStateCheck: false,
+            threadConfirmed: true,
+            threadRootPresent: true,
+            threadIds: ["100"],
+            renderedIds: ["100"],
+            posts: [],
+            ...patch,
+          };
+        },
+      },
+    });
+    await browser.observe({ view: "posts", threadRootId: "100" });
+    await assert.rejects(browser.act({ operation: "nextPosts" }));
+    assert.equal(scrolls, 0);
+  });

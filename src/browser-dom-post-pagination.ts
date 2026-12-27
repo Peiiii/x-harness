@@ -16,12 +16,26 @@ export class DOMPostPagination {
     const domThread =
       query.threadRootId && typeof tab.getAXState !== "function";
     // A placeholder tail does not invalidate an earlier observed timestamp anchor.
-    const primary = [...(result.posts ?? [])]
-      .reverse()
-      .find(
-        (post: any) =>
-          post.primary && (!domThread || result.threadIds?.includes(post.id)),
-      )?.primary;
+    const rootPrimary =
+      domThread &&
+      result.threadConfirmed &&
+      result.threadRootPresent &&
+      !result.alerts?.length &&
+      /^\d+$/.test(query.threadRootId) &&
+      result.threadIds?.includes(query.threadRootId) &&
+      result.renderedIds?.includes(query.threadRootId) &&
+      new RegExp(
+        `^https://x\\.com/[A-Za-z0-9_]{1,15}/status/${query.threadRootId}/?$`,
+      ).test(result.page)
+        ? new URL(result.page).pathname.replace(/\/$/, "")
+        : undefined;
+    const primary =
+      [...(result.posts ?? [])]
+        .reverse()
+        .find(
+          (post: any) =>
+            post.primary && (!domThread || result.threadIds?.includes(post.id)),
+        )?.primary ?? rootPrimary;
     if (!primary) throw new Error("翻页须有已观察原帖链接");
     const nativeId = result.posts?.find(
       (post: any) => post.primary === primary,
