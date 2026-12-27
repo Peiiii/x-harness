@@ -83,6 +83,7 @@ export class GrowthHarness {
     clock = () => Date.now(),
     executor,
     originalContentGuard,
+    originalSignal,
   }: any = {}) {
     this.#platform = platform;
     this.#store = store;
@@ -126,7 +127,10 @@ export class GrowthHarness {
     this.#project = project;
     this.#capability = capability;
     this.#waitBudget = waitBudget;
-    this.#guardInput = guardInput;
+    this.#guardInput = (state, action, execution) =>
+      action?.kind === "original" && originalSignal?.aborted
+        ? "original-execution-aborted"
+        : guardInput(state, action, execution);
     const { load, save, result, settleProof, releaseSession } =
       createGrowthState({
         store: this.#store,

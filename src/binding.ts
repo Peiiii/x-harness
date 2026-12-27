@@ -146,6 +146,7 @@ export function bindXGrowthHarness(options: HarnessOptions): XGrowthHarness {
       : undefined,
     clock,
     originalContentGuard: options.originalContentGuard,
+    originalSignal: options.originalSignal,
     executor: executor ? { ...executor, tabId: taskTabId! } : undefined,
   });
   if (tab) {

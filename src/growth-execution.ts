@@ -252,6 +252,16 @@ export class GrowthExecution {
         snapshot,
         need: { status: "needsCapability", actionId: action.id, ...caps },
       };
+    const postReadError = this.#guardInput(state, action);
+    if (postReadError)
+      return {
+        snapshot,
+        need: {
+          status: "needsDecision",
+          actionId: action.id,
+          reason: postReadError,
+        },
+      };
     return { beforeIds };
   }
   private async admitFollow(

@@ -765,6 +765,8 @@ export type HarnessOptions = (
   /** Optional caller-verified artifact identity, recorded locally; never a write permit. */
   runtimeIdentity?: { sourceCommit: string; artifactSha256?: string };
   originalContentGuard?: OriginalContentGuard;
+  /** Stop new original activation cooperatively; submitted receipt recovery stays readable. */
+  originalSignal?: AbortSignal;
   originalPostActivation?: "click" | "keyboard";
   /** Separate owned tab for original publication baseline and receipt reads. */
   publicationReadTab?: () => Promise<CuaTab>;
@@ -779,50 +781,11 @@ export type HarnessOptions = (
     readTimeoutMs?: number;
   };
 };
-export type HostConnectionOptions = Pick<
-  HarnessOptions,
-  | "ledgerPath"
-  | "proofDirectory"
-  | "referenceRoot"
-  | "clock"
-  | "executor"
-  | "originalContentGuard"
-  | "runtimeIdentity"
-  | "nativeReadFallback"
-  | "originalPostActivation"
-> & {
-  tab?: never;
-  app?: never;
-  connection: {
-    /** A documented, read-only host call; never create a tab or submit here. */
-    check(): Promise<unknown>;
-    /** A documented owned-tab creation/binding; called at most once. */
-    openTab(): Promise<CuaTab>;
-  };
-};
-export interface HostConnectionReceipt {
-  phase: "check" | "open-tab" | "bind" | "ready";
-  checkAttempts: number;
-  openAttempts: number;
-  recovered: boolean;
-  durationMs: number;
-  evidenceRef?: EvidenceRef;
-}
-export type HostConnectionResult =
-  | {
-      status: "ready";
-      harness: XGrowthHarness;
-      tab: CuaTab;
-      connection: HostConnectionReceipt;
-    }
-  | {
-      status: "needsDecision";
-      reason: string;
-      connection: HostConnectionReceipt;
-      diagnostic: Diagnostic;
-      /** Present if creation succeeded; preserve this tab, never create another blindly. */
-      tab?: CuaTab;
-    };
+export type {
+  HostConnectionOptions,
+  HostConnectionReceipt,
+  HostConnectionResult,
+} from "./host-types.js";
 export interface FollowPriorityOptions {
   taskId: string;
   follow: FollowOptions & {

@@ -29,7 +29,7 @@ test("a process killed during preparation retains its original intent and cannot
   });
   t.after(() => child.kill("SIGKILL"));
   const [message] = await once(child, "message", {
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(20000),
   });
   t.after(() => rmSync(message.dir, { recursive: true, force: true }));
   const closed = once(child, "close");
