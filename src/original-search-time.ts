@@ -44,7 +44,6 @@ export class OriginalSearchTime {
     const value = await this.readPost({
       postId: post.id,
       url: url.href,
-      preferClientNavigation: true,
       evidenceRef: {
         page: search.page,
         publicId: post.id,
