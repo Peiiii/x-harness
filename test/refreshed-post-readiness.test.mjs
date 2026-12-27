@@ -54,7 +54,7 @@ for (const fault of [
       assert.equal(observations, 1);
     } else {
       await assert.rejects(promise);
-      assert.equal(waits, fault === "exhausted" ? 4 : 1);
+      assert.equal(waits, fault === "exhausted" ? 3 : 1);
     }
     assert.equal(reloads, 1);
   });

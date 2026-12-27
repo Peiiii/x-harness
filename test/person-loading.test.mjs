@@ -84,10 +84,10 @@ for (const operation of ["openObserved", "refreshPerson"]) {
         assert.equal(observations, signal === "reopen" ? 4 : 1);
       } else {
         await assert.rejects(action());
-        assert.equal(waits, signal === "absent" ? 8 : 1);
+        assert.equal(waits, signal === "absent" ? 6 : 1);
         assert.equal(
           observations,
-          signal === "transport" ? 0 : signal === "absent" ? 7 : 1,
+          signal === "transport" ? 0 : signal === "absent" ? 5 : 1,
         );
       }
       assert.equal(

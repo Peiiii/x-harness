@@ -132,7 +132,7 @@ test("cold detail uses CUA timeoutMs, URL commit and the exact public permalink 
     r.calls.map((x) => x[0]),
     ["goto", "target", "article"],
   );
-  assert.equal(r.calls.at(-1)[1].timeoutMs, 5000);
+  assert.equal(r.calls.at(-1)[1].timeoutMs, 4000);
 });
 test("a host URL timeout on the fresh committed target continues to strict article readiness", async (t) => {
   const r = await open(t, "committed-url-timeout");

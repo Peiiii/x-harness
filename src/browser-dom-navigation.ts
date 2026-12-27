@@ -677,7 +677,7 @@ export class DOMNavigation {
         readinessObservation,
       });
     };
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const remaining = deadline - Date.now();
       if (remaining <= 0) fail(Error("target-content-readiness-timeout"));
       try {
@@ -685,7 +685,15 @@ export class DOMNavigation {
           this.#readDeadline.run("target-content-wait", () =>
             detail.waitFor({
               state: "visible",
-              timeoutMs: Math.min(5000, remaining),
+              timeoutMs: Math.min(
+                5000,
+                remaining,
+                Math.max(
+                  1,
+                  this.#readDeadline.timeoutMs -
+                    Math.min(1000, this.#readDeadline.timeoutMs / 2),
+                ),
+              ),
             }),
           ),
         );
@@ -693,7 +701,7 @@ export class DOMNavigation {
       } catch (error: any) {
         if (!/timed out|timeout|deadline exceeded/i.test(error.message))
           throw error;
-        if (attempt === 3 || Date.now() >= deadline) fail(error);
+        if (attempt === 2 || Date.now() >= deadline) fail(error);
         const check = await this.stage("content-recovery-inspection", () =>
           this.#observe({
             view: "account",
