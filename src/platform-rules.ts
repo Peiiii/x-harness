@@ -50,6 +50,8 @@ export const source = (post: any, page: any) => ({
     ? { bodyWithLinkProtocols: post.bodyWithLinkProtocols }
     : {}),
   replyToId: post.replyToId,
+  ...(post.quoteSource ? { quoteSource: post.quoteSource } : {}),
+  ...(post.quoteCards ? { quoteCards: post.quoteCards } : {}),
   images: post.images ?? [],
   media: post.media ?? [],
   links: post.links ?? [],

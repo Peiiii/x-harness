@@ -337,6 +337,7 @@ export class XPlatform {
       findSubmission,
       this.#searchSources,
       this.#clock,
+      this.#readPost,
     );
     this.#findSubmission = receiptRecovery.verify.bind(receiptRecovery);
     this.#submitFollow = submitFollow;

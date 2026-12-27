@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Original search native-time handoff (2026-12-27)
+
+An exact original-post search may retain one incomplete candidate solely because native absolute time is missing. Read its already-observed own permalink once with the existing readPost dependency, then revalidate the fresh detail using the unchanged author/body/new-ID/native-time/quote/intent gates. Diagnostic IDs are navigation witnesses only. Propagate observed quote metadata through source projection. Synthetic before=false/after=true,85 directed cases and1879 full checks passed. See original-search-native-time design; immutable consumer adoption and natural acceptance remain pending. Consolidate with the next verified native reader maintenance release; no npm release claimed here.
+
 ## Native image ALT preparation (2026-12-24)
 
 Support the observed direct description entry and same-route Edit media/selected ALT dialog, including the saved-description label and closing animation. Keep legacy media ordering and full ALT verification; no reupload or submission is added. See the native-media-alt design. Consumer private-draft persistence, immutable SDK adoption and original scheduled publication are separate acceptance boundaries. Include with the consolidated native reader/editor maintenance bundle.

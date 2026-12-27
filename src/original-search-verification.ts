@@ -1,4 +1,5 @@
 import { publicationTime } from "./publication-time.js";
+import { OriginalSearchTime } from "./original-search-time.js";
 import {
   sameHandle,
   samePublishedText,
@@ -12,6 +13,7 @@ export class OriginalSearchVerification {
     private find: (action: any, context?: any) => Promise<any>,
     private search: (input: any) => Promise<any>,
     private clock: () => number,
+    private readPost?: (target: any) => Promise<any>,
   ) {}
 
   async verify(action: any, context?: any): Promise<any> {
@@ -87,6 +89,29 @@ export class OriginalSearchVerification {
       sameHandle(value.accountHandle, action.accountHandle) &&
       !value.needsStateCheck &&
       !value.alerts?.length;
+    const searchPage = value.page,
+      searchMissing = value.missing ?? [];
+    let nativeTimeRead, nativeTimeReadError;
+    if (trusted && this.readPost && !value.sources?.length) {
+      try {
+        const detail = await new OriginalSearchTime(this.readPost).read(
+          action,
+          value,
+        );
+        if (detail) {
+          nativeTimeRead = {
+            publicId: detail.id,
+            page: detail.value.page,
+            accountHandle: detail.value.accountHandle,
+            observedAt: detail.value.observedAt,
+            scopeConfirmed: detail.scoped,
+          };
+          value = { ...detail.value, query, sources: detail.sources };
+        }
+      } catch (error: any) {
+        nativeTimeReadError = String(error.message);
+      }
+    }
     const matches = trusted
       ? (value.sources ?? []).filter((p: any) => {
           let permalink = false;
@@ -122,7 +147,9 @@ export class OriginalSearchVerification {
       publicRecovery: {
         method: "exact-search-after-receipt-failure",
         originalError: failure,
-        ...(matches.length === 1 ? {} : { searchMissing: value.missing ?? [] }),
+        ...(nativeTimeRead ? { searchPage, nativeTimeRead } : {}),
+        ...(nativeTimeReadError ? { nativeTimeReadError } : {}),
+        ...(matches.length === 1 ? {} : { searchMissing }),
       },
     };
   }
