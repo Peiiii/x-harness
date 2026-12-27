@@ -384,6 +384,35 @@ export function readPosts({
       main?.querySelectorAll(
         '[contenteditable="true"],textarea,input,[role="textbox"]',
       ).length > 0;
+    const text: string[] = [];
+    let visited = 0,
+      length = 0;
+    const excluded =
+      'script,style,template,[hidden],[aria-hidden="true"],[contenteditable="true"],textarea,input,[role="textbox"]';
+    const collect = (node: any) => {
+      if (++visited > 300 || length >= 640) return;
+      if (node.nodeType === 3) {
+        const parent = node.parentElement;
+        if (!parent || !visible(parent) || parent.closest(excluded)) return;
+        if (typeof getComputedStyle === "function") {
+          const style = getComputedStyle(parent);
+          if (style.visibility === "hidden" || style.opacity === "0") return;
+        }
+        const value = node.textContent?.trim().slice(0, 640 - length);
+        if (value) {
+          text.push(value);
+          length += value.length + 1;
+        }
+        return;
+      }
+      if (node.nodeType === 1 && (!visible(node) || node.closest(excluded)))
+        return;
+      for (const child of node.childNodes ?? []) {
+        if (visited >= 300 || length >= 640) break;
+        collect(child);
+      }
+    };
+    if (main) collect(main);
     return {
       documentTitle: String(document.title ?? "").slice(0, 160),
       readyState: document.readyState,
@@ -391,11 +420,8 @@ export function readPosts({
       visibleRoleArticles: Array.from<any>(
         document.querySelectorAll('[role="article"]'),
       ).filter(visible).length,
-      ...(editor
-        ? { editorTextOmitted: true }
-        : main
-          ? { mainText: main.innerText?.slice(0, 640) }
-          : {}),
+      ...(editor ? { editorTextOmitted: true } : {}),
+      ...(main ? { mainText: text.join("\n").slice(0, 640) } : {}),
     };
   };
   return {

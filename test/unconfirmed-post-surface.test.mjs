@@ -11,8 +11,32 @@ function read({
   editor = false,
   empty = false,
 } = {}) {
+  const textNode = (textContent, owner) => ({
+    nodeType: 3,
+    textContent,
+    parentElement: owner,
+  });
+  const region = (content, excluded = false) => {
+    const node = {
+      nodeType: 1,
+      getClientRects: () => (hidden ? [] : [{}]),
+      closest: () => (excluded ? {} : null),
+    };
+    node.childNodes = [textNode(content, node)];
+    if (excluded)
+      Object.defineProperty(node, "childNodes", {
+        get() {
+          throw Error("Editor descendants must not be read");
+        },
+      });
+    return node;
+  };
   const main = {
-    innerText: text,
+    innerText: text + (editor ? "private unsent draft" : ""),
+    childNodes: [
+      region(text),
+      ...(editor ? [region("private unsent draft", true)] : []),
+    ],
     getClientRects: () => (hidden ? [] : [{}]),
     querySelectorAll: () => (editor ? [{}] : []),
   };
@@ -45,9 +69,9 @@ test("hidden and ambiguous main regions do not expose an arbitrary text region",
   assert.equal(read({ hidden: true }).postSurface.mainText, undefined);
   assert.equal(read({ mains: 2 }).postSurface.mainText, undefined);
 });
-test("a main containing editor or input content omits its text", () => {
-  const value = read({ editor: true, text: "private unsent draft" });
-  assert.equal(value.postSurface.mainText, undefined);
+test("an input omits only its own content, preserving the surrounding failure message", () => {
+  const value = read({ editor: true, text: "Observed page failure" });
+  assert.equal(value.postSurface.mainText, "Observed page failure");
   assert.equal(value.postSurface.editorTextOmitted, true);
   assert.ok(!JSON.stringify(value).includes("private unsent draft"));
 });
