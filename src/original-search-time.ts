@@ -60,6 +60,8 @@ export class OriginalSearchTime {
       value.fresh === true &&
       sameHandle(value.accountHandle, action.accountHandle) &&
       !value.needsStateCheck &&
+      !value.loading &&
+      !value.loadError &&
       !value.alerts?.length &&
       matches.length === 1 &&
       Number.isFinite(Date.parse(value.observedAt)) &&

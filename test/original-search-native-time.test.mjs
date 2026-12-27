@@ -159,6 +159,8 @@ for (const [name, change] of Object.entries({
   olderObservation: { detailChange: { observedAt: "2026-11-01T10:00:58Z" } },
   noObservation: { detailChange: { observedAt: undefined } },
   uncertain: { detailChange: { needsStateCheck: true } },
+  loading: { detailChange: { loading: true } },
+  loadError: { detailChange: { loadError: { code: "unavailable" } } },
   alert: { detailChange: { alerts: ["challenge"] } },
   wrongBody: { postChange: { body: "different" } },
   wrongId: { postChange: { id: "123" } },
