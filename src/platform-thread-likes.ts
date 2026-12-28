@@ -233,7 +233,12 @@ export class PlatformThreadLikes {
           code: connection ? "connection-failed" : "observation-unconfirmed",
         };
         missing = [diagnostic.code];
-        windows.push({ readError: message });
+        windows.push({
+          readError: message,
+          ...(error.readinessObservation
+            ? { readinessObservation: error.readinessObservation }
+            : {}),
+        });
         break;
       }
       pages++;

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { PlatformThreadLikes } from "../dist/platform-thread-likes.js";
 import { createBusinessHarness } from "../dist/diagnostics.js";
 import { fixture, NOW } from "./fixtures.mjs";
@@ -230,5 +231,71 @@ test("root comment reader preserves connection category and stops before any adv
     assert.equal(out.diagnostic?.code, "connection-failed");
     assert.deepEqual(out.missing, ["connection-failed"]);
     assert.equal(reads, 1);
+  }
+});
+
+test("terminal comment timeout preserves existing readiness evidence without extra reads", async (t) => {
+  for (const hasObservation of [true, false]) {
+    const f = fixture(t);
+    const captured = {
+      capturedAt: "2026-10-15T01:00:00.000Z",
+      page: url,
+      accountHandle: "Owner",
+      readinessSurface: {
+        postSurface: { mainText: "Synthetic native loading view" },
+      },
+    };
+    const error = Object.assign(
+      Error("Chrome page condition timed out [DOM locator visible article]"),
+      hasObservation ? { readinessObservation: captured } : {},
+    );
+    let opens = 0,
+      inspections = 0;
+    const reader = new PlatformThreadLikes({
+      open: async () => {
+        opens++;
+        throw error;
+      },
+      observed: async () => {
+        inspections++;
+        throw error;
+      },
+      ready: async () => {
+        throw Error("must not retry readiness");
+      },
+      browser: {
+        act: async () => {
+          throw Error("must not navigate or write");
+        },
+      },
+    });
+    const api = createBusinessHarness({
+      store: f.store,
+      clock: () => NOW,
+      platform: {
+        preflight: () => ({ covered: true }),
+        readPostComments: reader.readPostComments.bind(reader),
+        captureProof: ({ observation }) => ({ observation }),
+      },
+    });
+    const result = await api.readPostComments({
+      target: { postId: "100", url, evidenceRef: f.proof },
+      mode: "decision",
+    });
+    assert.equal(opens, 1);
+    assert.equal(inspections, 1);
+    assert.equal(result.complete, false);
+    assert.equal(result.paginationBoundary.kind, "read-unconfirmed");
+    assert.equal(result.paginationBoundary.scopeComplete, false);
+    assert.equal(result.paginationBoundary.pages, 0);
+    assert.deepEqual(result.sources, []);
+    const proof = JSON.parse(readFileSync(result.evidenceRef, "utf8"));
+    const failure = proof.observation.windows.at(-1);
+    assert.equal(failure.readError, error.message);
+    assert.deepEqual(
+      failure.readinessObservation,
+      hasObservation ? captured : undefined,
+    );
+    assert.equal(result.diagnostic.category, "ui-not-confirmed");
   }
 });

@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Comment read readiness evidence (2026-12-28)
+
+Diagnostic-only repair: a terminal comment-read exception retains its already-captured readiness observation in the original proof window. The business result remains unconfirmed with unknown coverage; no new read, navigation, retry, deadline, or write is added. The prior immutable SDK reproduces projection loss; the assembled root API/store regression verifies both present and absent observations with unchanged read counts. Include in the next related native-reader package release; local verified adoption and a natural terminal-failure proof are separate gates.
+
 ## Observed root thread pagination (2026-12-28)
 
 A DOM thread can have a confirmed, rendered root timestamp without a complete parsed body or membership in the eligible comment set. Pagination may reuse that exact observed root route only when root-present and rendered membership agree; the original unique timestamp, live route/account/column/alert checks still gate scrolling. Comment candidate membership remains mandatory for non-root anchors and collected comments. Complete parsed anchors stay preferred; AX and non-thread paging are unchanged. The first repair fixture incorrectly included the root in the candidate set; the retained empty-candidate regression fails against that immutable build. The corrected assembled reader/DOM cases, 123 directed and 1997 full checks pass. Local adoption and the original natural comment result remain separate gates; no reply or complete scope is inferred from an empty or partial window. Include this necessary reader repair in the next related public release; npm is unchanged.
