@@ -16,13 +16,13 @@ export class DOMPostPagination {
     const domThread =
       query.threadRootId && typeof tab.getAXState !== "function";
     // A placeholder tail does not invalidate an earlier observed timestamp anchor.
+    // Root navigation does not require eligibility as a comment candidate.
     const rootPrimary =
       domThread &&
       result.threadConfirmed &&
       result.threadRootPresent &&
       !result.alerts?.length &&
       /^\d+$/.test(query.threadRootId) &&
-      result.threadIds?.includes(query.threadRootId) &&
       result.renderedIds?.includes(query.threadRootId) &&
       new RegExp(
         `^https://x\\.com/[A-Za-z0-9_]{1,15}/status/${query.threadRootId}/?$`,
@@ -54,7 +54,8 @@ export class DOMPostPagination {
       const id = primary.match(/\/status\/(\d+)(?:\/history)?$/)?.[1];
       if (
         !result.threadConfirmed ||
-        !result.threadIds?.includes(id) ||
+        (!result.threadIds?.includes(id) &&
+          !(primary === rootPrimary && id === query.threadRootId)) ||
         result.alerts?.length
       )
         throw Error("thread-dom-scroll-unconfirmed");

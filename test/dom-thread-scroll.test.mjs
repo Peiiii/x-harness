@@ -225,69 +225,80 @@ test("an observed reply below a long root is brought into view before advancing,
   assert.equal(r.viewportProgress.to, 1400);
 });
 
-test("an observed unparsed root can advance through the actual DOM adapter and collect the next comment window", async () => {
-  const f = scene("long-article");
-  const link = {
-    filter() {
-      return this;
-    },
-    count: async () => 1,
-  };
-  const browser = createDOMXBrowser({
-    playwright: {
-      locator: () => link,
-      evaluate: async (fn, query) =>
-        fn.name === "scrollThreadPosts"
-          ? f.run(fn, query)
-          : {
-              page,
-              accountHandle: "owner",
-              alerts: [],
-              needsStateCheck: false,
-              threadConfirmed: true,
-              threadRootPresent: true,
-              threadIds: f.scroller.scrollTop ? ["100", "102"] : ["100"],
-              renderedIds: ["100"],
-              threadBoundary: f.scroller.scrollTop > 0,
-              posts: f.scroller.scrollTop
-                ? [
-                    {
-                      id: "102",
-                      primary: "/peer/status/102",
-                      author: "peer",
-                      body: "Synthetic comment",
-                    },
-                  ]
-                : [],
-            },
-    },
+for (const eligibleRoot of [true, false])
+  test(`an observed unparsed root can navigate independently of root candidate eligibility: ${eligibleRoot}`, async () => {
+    const f = scene("long-article");
+    const link = {
+      filter() {
+        return this;
+      },
+      count: async () => 1,
+    };
+    const browser = createDOMXBrowser({
+      playwright: {
+        locator: () => link,
+        evaluate: async (fn, query) =>
+          fn.name === "scrollThreadPosts"
+            ? f.run(fn, query)
+            : {
+                page,
+                accountHandle: "owner",
+                alerts: [],
+                needsStateCheck: false,
+                threadConfirmed: true,
+                threadRootPresent: true,
+                threadIds: f.scroller.scrollTop
+                  ? ["102"]
+                  : eligibleRoot
+                    ? ["100"]
+                    : [],
+                renderedIds: ["100"],
+                threadBoundary: f.scroller.scrollTop > 0,
+                posts: f.scroller.scrollTop
+                  ? [
+                      {
+                        id: "102",
+                        primary: "/peer/status/102",
+                        author: "peer",
+                        body: "Synthetic comment",
+                      },
+                      {
+                        id: "999",
+                        primary: "/outside/status/999",
+                        author: "outside",
+                        body: "Excluded recommendation",
+                      },
+                    ]
+                  : [],
+              },
+      },
+    });
+    const reader = new PlatformThreadLikes({
+      browser,
+      open: (_target, query) => browser.observe(query),
+      observed: (query) => browser.observe(query),
+      ready: (query) => browser.observe(query),
+    });
+    const result = await reader.readPostComments({
+      target: { postId: "100", url: page, evidenceRef: "fixture-root" },
+      maxPages: 3,
+      timeBudgetMs: 12000,
+    });
+    assert.equal(f.scroller.scrollTop, 1400);
+    assert.deepEqual(
+      result.sources.map((x) => x.id),
+      ["102"],
+    );
+    assert.equal(result.paginationBoundary.pages, 2);
+    assert.equal(result.paginationBoundary.kind, "rendered-tail");
+    assert.equal(result.paginationBoundary.scopeComplete, false);
+    assert.equal(result.complete, true);
   });
-  const reader = new PlatformThreadLikes({
-    browser,
-    open: (_target, query) => browser.observe(query),
-    observed: (query) => browser.observe(query),
-    ready: (query) => browser.observe(query),
-  });
-  const result = await reader.readPostComments({
-    target: { postId: "100", url: page, evidenceRef: "fixture-root" },
-    maxPages: 3,
-    timeBudgetMs: 12000,
-  });
-  assert.equal(f.scroller.scrollTop, 1400);
-  assert.deepEqual(
-    result.sources.map((x) => x.id),
-    ["102"],
-  );
-  assert.equal(result.paginationBoundary.pages, 2);
-  assert.equal(result.paginationBoundary.kind, "rendered-tail");
-  assert.equal(result.paginationBoundary.scopeComplete, false);
-  assert.equal(result.complete, true);
-});
 
 for (const patch of [
   { threadRootPresent: false },
   { threadConfirmed: false },
-  { threadIds: [] },
+  { renderedIds: ["999"] },
   { renderedIds: [] },
   { page: "https://x.com/peer/status/999" },
   { alerts: ["challenge"] },
@@ -327,4 +338,46 @@ for (const patch of [
     await browser.observe({ view: "posts", threadRootId: "100" });
     await assert.rejects(browser.act({ operation: "nextPosts" }));
     assert.equal(scrolls, 0);
+  });
+
+for (const mode of [
+  "wrong-route",
+  "wrong-account",
+  "alert",
+  "duplicate-column",
+  "missing-anchor",
+])
+  test(`a root excluded from candidates still requires fresh DOM proof: ${mode}`, async () => {
+    const f = scene(mode);
+    const link = {
+      filter() {
+        return this;
+      },
+      count: async () => 1,
+    };
+    const browser = createDOMXBrowser({
+      playwright: {
+        locator: () => link,
+        evaluate: async (fn, query) =>
+          fn.name === "scrollThreadPosts"
+            ? f.run(fn, query)
+            : {
+                page,
+                accountHandle: "owner",
+                alerts: [],
+                needsStateCheck: false,
+                threadConfirmed: true,
+                threadRootPresent: true,
+                threadIds: [],
+                renderedIds: ["100"],
+                posts: [],
+              },
+      },
+    });
+    await browser.observe({ view: "posts", threadRootId: "100" });
+    await assert.rejects(
+      browser.act({ operation: "nextPosts" }),
+      /thread-dom-scroll-unconfirmed/,
+    );
+    assert.equal(f.scroller.scrollTop, 0);
   });
