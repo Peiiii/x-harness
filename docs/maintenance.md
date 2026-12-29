@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Reach comments after ordinary long roots (2026-12-29)
+
+LSC-1229 removes the Article-only marker restriction from the existing exact-root footer scroll. Expanded ordinary long posts otherwise spend the bounded comment-page budget inside their own body. Three new boundary cases fail before and pass after; full2024 checks and74 directed cases pass, including exact identity/refusal/AX/profile behavior and the independent ancestor-context matrix. Committed source622631c is adopted through the original consumer with321-file closure validation and installed Node22/25 replay74/74 each. Actual next natural comment-region progress and any public reply remain pending; no coverage guarantee, extra waits/pages/requests, probe or npm-release claim. See [design and acceptance](designs/2026-12-29-long-post-comment-scroll.design.md).
+
 ## Conversation ancestor expansion (2026-12-29)
 
 CCTX-1229 fixes shared readPost expanding only its requested target while accepting/rejecting unexpanded ancestor context. Reuse exact native expansion for uniquely confirmed ancestors in the existing five-post window; one attempt per ancestor, at most four, with no navigation/search/retry. Explicit parent conflicts cannot satisfy includeThread. Source 2ad3d54 is pushed and the committed 321-file release artifact is installed through the original consumer adoption; the original recipe path/hash is unchanged. Full check2020 and final23-case fault matrix pass; installed-artifact replay passes23/23 on Node22 and25. Original natural business acceptance remains pending; no public action probe or business recovery claim. Consolidate into the next related npm release. See [design and active acceptance](designs/2026-12-29-conversation-context-expansion.design.md).
