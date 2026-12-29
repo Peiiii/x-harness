@@ -1,5 +1,9 @@
 # 维护与发布节奏
 
+## Conversation ancestor expansion (2026-12-29)
+
+CCTX-1229 fixes shared readPost expanding only its requested target while accepting/rejecting unexpanded ancestor context. Reuse exact native expansion for uniquely confirmed ancestors in the existing five-post window; one attempt per ancestor, at most four, with no navigation/search/retry. Explicit parent conflicts cannot satisfy includeThread. Source 2ad3d54 is pushed and the committed 321-file release artifact is installed through the original consumer adoption; the original recipe path/hash is unchanged. Full check2020 and final23-case fault matrix pass; installed-artifact replay passes23/23 on Node22 and25. Original natural business acceptance remains pending; no public action probe or business recovery claim. Consolidate into the next related npm release. See [design and active acceptance](designs/2026-12-29-conversation-context-expansion.design.md).
+
 ## Comment read readiness evidence (2026-12-28)
 
 Diagnostic-only repair: a terminal comment-read exception retains its already-captured readiness observation in the original proof window. The business result remains unconfirmed with unknown coverage; no new read, navigation, retry, deadline, or write is added. The prior immutable SDK reproduces projection loss; the assembled root API/store regression verifies both present and absent observations with unchanged read counts. Include in the next related native-reader package release; local verified adoption and a natural terminal-failure proof are separate gates.
