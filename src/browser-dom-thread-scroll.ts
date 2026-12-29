@@ -100,9 +100,7 @@ export function scrollThreadPosts({
     article &&
     rect &&
     (rect.top >= viewport ||
-      (primary.endsWith(`/status/${rootId}`) &&
-        article?.querySelector('[data-testid="twitterArticleReadView"]') &&
-        rect.bottom > viewport))
+      (primary.endsWith(`/status/${rootId}`) && rect.bottom > viewport))
   )
     article.scrollIntoView({
       block: "end",

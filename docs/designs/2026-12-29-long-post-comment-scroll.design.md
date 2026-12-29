@@ -1,0 +1,33 @@
+# Reach comments after an observed expanded long root
+
+Flow: bugfix. Risk: L2. Reproduction: reproduce. Retrospective: pending. Plan: one implementation/validation/adoption batch.
+
+## Boundary and evidence
+
+A natural comments read produced three original windows at scroll positions 10, 552 and 1094, all still showing only the same expanded long root. It ended at the original three-page limit without reaching a reader comment observed in an earlier invocation. The current windows do not prove that the old reader comment still exists or remains visible, nor that loading would finish at a particular time. Those facts remain unknown.
+
+The shared deterministic navigation gap is independently reproduced: scrollThreadPosts aligns a long exact root to its footer only when it contains twitterArticleReadView. The same complete expanded root without that Article marker advances one viewport instead. With three pages, a synthetic root longer than those pages hides the comment region. Real DOMPostPagination and PlatformThreadLikes assembly reproduces this boundary for both parsed and rendered-but-unparsed roots. Old behavior fails all three new cases. This is separate from ancestor expansion and from asynchronous page/readiness failures.
+
+## Minimal design and Review
+
+For an exact observed root timestamp and its unique visible article in the existing confirmed thread, align to that root's footer when its bottom lies below the viewport, regardless of the Article product marker. Root text is not a comment candidate, so traversing every body screen wastes the comment budget. Retain the existing route, account, unique primary-column/profile/time, alert, scroller and geometry checks. Other reply anchors and creator profile pagination retain their original behavior. Do not add requests, reads, activation, navigation, waits, timeouts, pages, APIs, policies or fallback selectors.
+
+Change the original condition only. Synthetic geometry establishes the skipped-body behavior; assembled reader tests establish that the same original page budget can reach comments and still exclude unrelated recommendations. The unchanged integrity/refusal matrix covers wrong actor/route, duplicate/missing anchor, unknown root and stalled scrolling. Returning from scroll does not establish complete comment coverage; original pagination boundaries and proof remain authoritative. Scope Review: ready; no new abstraction or per-account patch is justified.
+
+## Active contract LSC-1229
+
+Parent: an enabled incoming-reply consumer can reach the comment region without spending its bounded page budget on its own long root. All IDs are Required.
+
+| ID | Observable result | Status | Evidence |
+| --- | --- | --- | --- |
+| LSC-01 | Same long-root geometry fails before, then reaches the footer without Article markup | passed | Before 0/3, after 3/3; actual DOM-pagination/reader assembly reaches comments within the original page budget |
+| LSC-02 | Exact-root integrity, ordinary replies and profile/AX paths remain unchanged; no extra reads/actions | passed | Shared DOM-thread matrix, native refusal/AX paths and root eligibility guards; existing request budget unchanged |
+| LSC-03 | Types, formatting, generated output, applicable shared regressions and implementation Review pass | passed | Full check, 74 directed cases and Node25 adjacent matrix passed; formatting/types/generated/Skill/maintainability pass |
+| LSC-04 | Committed source pushed, release artifact replayed and adopted through the original consumer, preserving recipe and binding | not-run | pending |
+| LSC-05 | Original next natural invocation shows actual loaded identity and comment-region progress; reply decision and public receipt are judged separately | not-run | original natural input only; no X probe/artificial wakeup |
+
+CCTX-1229 ancestor-read acceptance remains independent and pending until a qualifying natural context read exercises it. A no-candidate partial scan cannot close that contract or prove full business recovery.
+
+## Implementation Review and scoped learning
+
+Only the original root-scroll condition changes; exact identity and live DOM checks remain. The test fixture now distinguishes an expanded ordinary post from an Article while preserving identical geometry, and assembled readers require reaching the actual footer before comments appear. Both parsed and unparsed observed roots pass without changing their page budget. No open findings. Product-specific Article markup was an unnecessary restriction on a generic operation: reaching comments after a confirmed root. Root footer navigation and comment coverage remain different facts.

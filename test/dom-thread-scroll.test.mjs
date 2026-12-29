@@ -39,7 +39,7 @@ function scene(mode = "valid") {
             getAttribute: () =>
               mode === "wrong-anchor"
                 ? "/peer/status/999"
-                : mode === "long-article"
+                : ["long-article", "long-post"].includes(mode)
                   ? "/peer/status/100"
                   : args.primary,
           },
@@ -216,6 +216,13 @@ test("an exact long Article advances to its visible footer without paging throug
   assert.equal(f.scroller.scrollTop, 1400);
 });
 
+test("an exact expanded long post reaches its comment region without an Article marker", () => {
+  const f = scene("long-post");
+  const r = f.run(scrollThreadPosts, { ...args, primary: "/peer/status/100" });
+  assert.equal(r.advanced, true);
+  assert.equal(f.scroller.scrollTop, 1400);
+});
+
 test("an observed reply below a long root is brought into view before advancing, without keyboard or new reads", () => {
   const f = scene("below-fold-comment"),
     r = f.run();
@@ -225,75 +232,78 @@ test("an observed reply below a long root is brought into view before advancing,
   assert.equal(r.viewportProgress.to, 1400);
 });
 
-for (const eligibleRoot of [true, false])
-  test(`an observed unparsed root can navigate independently of root candidate eligibility: ${eligibleRoot}`, async () => {
-    const f = scene("long-article");
-    const link = {
-      filter() {
-        return this;
-      },
-      count: async () => 1,
-    };
-    const browser = createDOMXBrowser({
-      playwright: {
-        locator: () => link,
-        evaluate: async (fn, query) =>
-          fn.name === "scrollThreadPosts"
-            ? f.run(fn, query)
-            : {
-                page,
-                accountHandle: "owner",
-                alerts: [],
-                needsStateCheck: false,
-                threadConfirmed: true,
-                threadRootPresent: true,
-                threadIds: f.scroller.scrollTop
-                  ? ["102"]
-                  : eligibleRoot
-                    ? ["100"]
-                    : [],
-                renderedIds: ["100"],
-                threadBoundary: f.scroller.scrollTop > 0,
-                posts: f.scroller.scrollTop
-                  ? [
-                      {
-                        id: "102",
-                        primary: "/peer/status/102",
-                        author: "peer",
-                        body: "Synthetic comment",
-                      },
-                      {
-                        id: "999",
-                        primary: "/outside/status/999",
-                        author: "outside",
-                        body: "Excluded recommendation",
-                      },
-                    ]
-                  : [],
-              },
-      },
+for (const mode of ["long-article", "long-post"])
+  for (const eligibleRoot of [true, false])
+    test(`an observed unparsed ${mode} root can reach comments within its original page budget: ${eligibleRoot}`, async () => {
+      const f = scene(mode);
+      const link = {
+        filter() {
+          return this;
+        },
+        count: async () => 1,
+      };
+      const browser = createDOMXBrowser({
+        playwright: {
+          locator: () => link,
+          evaluate: async (fn, query) =>
+            fn.name === "scrollThreadPosts"
+              ? f.run(fn, query)
+              : {
+                  page,
+                  accountHandle: "owner",
+                  alerts: [],
+                  needsStateCheck: false,
+                  threadConfirmed: true,
+                  threadRootPresent: true,
+                  threadIds:
+                    f.scroller.scrollTop >= 1400
+                      ? ["102"]
+                      : eligibleRoot
+                        ? ["100"]
+                        : [],
+                  renderedIds: ["100"],
+                  threadBoundary: f.scroller.scrollTop >= 1400,
+                  posts:
+                    f.scroller.scrollTop >= 1400
+                      ? [
+                          {
+                            id: "102",
+                            primary: "/peer/status/102",
+                            author: "peer",
+                            body: "Synthetic comment",
+                          },
+                          {
+                            id: "999",
+                            primary: "/outside/status/999",
+                            author: "outside",
+                            body: "Excluded recommendation",
+                          },
+                        ]
+                      : [],
+                },
+        },
+      });
+      const reader = new PlatformThreadLikes({
+        browser,
+        open: (_target, query) => browser.observe(query),
+        observed: (query) => browser.observe(query),
+        ready: (query) => browser.observe(query),
+      });
+      const result = await reader.readPostComments({
+        target: { postId: "100", url: page, evidenceRef: "fixture-root" },
+        maxPages: 3,
+        timeBudgetMs: 12000,
+      });
+      assert.equal(f.scroller.scrollTop, 1400);
+      assert.deepEqual(
+        result.sources.map((x) => x.id),
+        ["102"],
+      );
+      assert.equal(result.paginationBoundary.pages, 2);
+      assert.equal(result.paginationBoundary.kind, "rendered-tail");
+      assert.equal(result.paginationBoundary.scopeComplete, false);
+      assert.equal(result.complete, true);
     });
-    const reader = new PlatformThreadLikes({
-      browser,
-      open: (_target, query) => browser.observe(query),
-      observed: (query) => browser.observe(query),
-      ready: (query) => browser.observe(query),
-    });
-    const result = await reader.readPostComments({
-      target: { postId: "100", url: page, evidenceRef: "fixture-root" },
-      maxPages: 3,
-      timeBudgetMs: 12000,
-    });
-    assert.equal(f.scroller.scrollTop, 1400);
-    assert.deepEqual(
-      result.sources.map((x) => x.id),
-      ["102"],
-    );
-    assert.equal(result.paginationBoundary.pages, 2);
-    assert.equal(result.paginationBoundary.kind, "rendered-tail");
-    assert.equal(result.paginationBoundary.scopeComplete, false);
-    assert.equal(result.complete, true);
-  });
 
 for (const patch of [
   { threadRootPresent: false },
