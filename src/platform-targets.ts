@@ -398,6 +398,8 @@ export class PlatformTargets {
           if (!hasAncestor()) missing.push("incoming-ancestor-wait-exhausted");
         }
       }
+      if (!missing.length)
+        thread = await this.expandConversationContext(target, value, thread);
       const index = (thread.posts ?? []).findIndex(
         (p: any) => p.id === target.postId,
       );
@@ -425,14 +427,14 @@ export class PlatformTargets {
               direct.page === value.page &&
               !direct.needsStateCheck &&
               !direct.alerts?.length &&
-              confirmed?.replyToId
+              confirmed?.replyToId === context![index - 1].id
             ) {
               posts = [confirmed];
               threadPosts = thread.posts.map((p: any) =>
                 p.id === target.postId ? confirmed : p,
               );
               context = threadPosts!.slice(0, index + 1);
-            }
+            } else missing.push("conversation-parent-unconfirmed");
           }
         }
         if (
@@ -456,6 +458,108 @@ export class PlatformTargets {
         !missing.length && !value.needsStateCheck && !value.alerts?.length,
       missing,
     };
+  }
+  private contextScopeConfirmed(reference: any, observation: any) {
+    return (
+      handlePattern.test(reference.accountHandle ?? "") &&
+      !reference.needsStateCheck &&
+      !reference.alerts?.length &&
+      sameHandle(reference.accountHandle, observation.accountHandle) &&
+      observation.page === reference.page &&
+      !observation.needsStateCheck &&
+      !observation.alerts?.length
+    );
+  }
+  private async expandConversationContext(
+    target: any,
+    reference: any,
+    thread: any,
+  ) {
+    if (
+      reference.page !== xURL(target.url).href ||
+      !this.contextScopeConfirmed(reference, thread) ||
+      typeof this.#browser.act !== "function"
+    )
+      return thread;
+    const attempted = new Set<string>();
+    while (attempted.size < 4) {
+      const posts = thread.posts ?? [];
+      if (
+        posts.length > 5 ||
+        posts.filter((p: any) => p.id === target.postId).length !== 1
+      )
+        return thread;
+      const at = posts.findIndex((p: any) => p.id === target.postId);
+      const index = posts.findLastIndex(
+        (p: any, i: number) =>
+          i < at && p.needsExpansion && !attempted.has(p.id),
+      );
+      if (index < 0) return thread;
+      const parent = posts[index],
+        child = posts[index + 1];
+      if (
+        !/^\d+$/.test(parent.id ?? "") ||
+        !handlePattern.test(parent.author ?? "") ||
+        !handlePattern.test(child.author ?? "") ||
+        !child.body ||
+        !parent.body ||
+        !Number.isFinite(Date.parse(parent.datetime)) ||
+        !new RegExp(`^/${parent.author}/status/${parent.id}$`, "i").test(
+          parent.primary ?? "",
+        ) ||
+        posts.filter((p: any) => p.id === parent.id).length !== 1 ||
+        posts.filter((p: any) => p.id === child.id).length !== 1 ||
+        (child.replyToId && child.replyToId !== parent.id)
+      )
+        return thread;
+      if (!child.replyToId) {
+        const direct = await this.#observed({
+          view: "posts",
+          targetId: child.id,
+          replyTargetId: parent.id,
+        });
+        if (
+          !this.contextScopeConfirmed(reference, direct) ||
+          direct.posts?.length !== 1 ||
+          direct.posts[0].id !== child.id ||
+          !sameHandle(direct.posts[0].author, child.author) ||
+          direct.posts[0].replyToId !== parent.id
+        )
+          return thread;
+      }
+      attempted.add(parent.id);
+      const scoped = await this.#observed({
+        view: "posts",
+        targetId: parent.id,
+      });
+      const post = scoped.posts?.[0];
+      if (
+        !this.contextScopeConfirmed(reference, scoped) ||
+        scoped.posts?.length !== 1 ||
+        post.id !== parent.id ||
+        !sameHandle(post.author, parent.author) ||
+        post.primary !== parent.primary
+      )
+        return thread;
+      if (post.needsExpansion) {
+        await this.#browser.act({ operation: "expandPost", postId: parent.id });
+        const ready = await this.#ready({ view: "posts", targetId: parent.id });
+        if (
+          !this.contextScopeConfirmed(reference, ready) ||
+          ready.posts?.length !== 1 ||
+          ready.posts[0].id !== parent.id ||
+          !sameHandle(ready.posts[0].author, parent.author) ||
+          ready.posts[0].primary !== parent.primary ||
+          !ready.posts[0].body ||
+          ready.posts[0].needsExpansion
+        )
+          return thread;
+      }
+      thread = await this.#observed({ view: "posts", limit: 5 });
+      if (!this.contextScopeConfirmed(reference, thread))
+        return { ...thread, needsStateCheck: true };
+    }
+    return thread;
   }
   private async handleLikePost(target: any) {
     const value = await this.handleReadPost({ ...target, expand: true });

@@ -9,7 +9,7 @@
 | readBookmarks | folder (observed name), or discoverOnly:true | processedIds, limit (1–5), maxPages (1–10), resume, mode |
 | searchSources | query | resume, processedIds, limit (1–5), maxPages (1–10), mode |
 | readExploreRecommendations / readHomeRecommendations | none | processedIds, limit (1–5), maxPages (1–10), mode |
-| readPost / [comments](post-comments.md) | target: {postId,url,evidenceRef} | includeContext, resolveQuote, mode |
+| readPost / [comments](post-comments.md) | target: {postId,url,evidenceRef} | includeContext, includeThread, resolveQuote, mode |
 | readPerson | target: {handle,url,evidenceRef} | mode |
 | readPeople / [bulk](people.md) | target: {url,evidenceRef} | offset, limit (1–5), advance, mode |
 | readFeedback | targets: [{postId,url,evidenceRef}] | replyLimit (0–3), mode |
@@ -22,7 +22,7 @@ Bookmarks resume:true: same folder, finite tail.
 
 `pageComplete:false`: finite scope; view [images](post-media.md) first.
 
-Incoming: ledger processedIds; skip settled/intent/unknown. Parents: readPost(includeContext:true), deduplicate.
+Incoming: skip settled/intent/unknown IDs. readPost(includeContext:true) expands observed parents; deduplicate.
 
 `readIncomingConversations({targets?,...window})`: ≤5 chains per call. Nodes, ancestors, edges, unknown parents, attempts. `rootCandidateId` may not be root. Missing context blocks review; don't infer edges or clearance.
 
