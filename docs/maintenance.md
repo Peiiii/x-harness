@@ -583,3 +583,7 @@ Native expansion now binds the same article and exact timestamp-anchor/permalink
 ## Article-only search preview discovery (2026-12-22)
 
 A populated Article card may have a canonical status permalink but no ordinary post body node. The shared diagnostic reader now exposes visible previews with explicit incomplete-body metadata, without fabricating a timestamp or navigating to the Article. The search consumer can combine these with normal observations rather than treating this supported layout as a blank failure. Synthetic reader and consumer regressions, targeted native reading tests, build/type/contract/format checks pass. Consumer immutable adoption and original scheduled Article-layout acceptance remain separate; use the verified local build for the blocked task and include this repair in the next consolidated package release.
+
+## 2026-12-29 natural reader acceptance
+
+The original10:20 incoming-reply invocation verified both LSC-1229 and CCTX-1229 using source622631c: the unchanged three-page budget reached the previously missed comment; exact ancestor expansion produced complete context; one original submission obtained its public receipt. The page-limit scope remained partial. Both scoped fixes are closed with private consumer evidence; no probe or retry submission was used. Independent historical RPC/readiness failures and a separately tracked consumer attribution error are not declared fixed by these reader results. Include both reader changes in the next related consolidated npm release.
